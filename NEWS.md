@@ -37,8 +37,6 @@ returns what it returned in 0.4.1.
   state what was run. `ma_method` and `dependency` stay the grid coordinates,
   and no estimate changes.
 
----
-
 ## Plots
 
 * `plot_grid_spec_curve()`: one very wide confidence interval (typically a
@@ -68,6 +66,8 @@ returns what it returned in 0.4.1.
   `fe`, `reml`), not for `three-level` or `rve`. It is in no default,
   `"ignore"` is refused as a level of the `dependency` fork, and `fork()`
   warns when such an override sits in a fork that is not ruled indefensible.
+
+---
 
 # metaMultiverse 0.4.1 (2026-12-01)
 
