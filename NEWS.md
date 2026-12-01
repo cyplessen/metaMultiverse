@@ -1,3 +1,16 @@
+# metaMultiverse (development version)
+
+## Bug Fixes
+
+* `run_multiverse_grid()`: rows whose fork level overrides the estimator (for
+  example a bias-layer `fixed_effect` level with `ma_method = "fe"`) showed
+  the reference method in `ma_method`, so a fixed-effect estimate looked like
+  a REML one. The results gain `ma_method_used` and `dependency_used`, which
+  state what was run. `ma_method` and `dependency` stay the grid coordinates,
+  and no estimate changes.
+
+---
+
 # metaMultiverse 0.4.1 (2026-12-01)
 
 Bug fixes from a code review. No estimate, confidence interval or p-value
