@@ -2,15 +2,17 @@
 #'
 #' Creates a two-panel visualization showing effect sizes with confidence intervals (top)
 #' and the corresponding specification choices (bottom). Effects are sorted by magnitude
-#' and colored by the number of studies included.
+#' and colored by \code{k}, the number of effect sizes included.
 #'
 #' @param x A \code{multiverse_result} object from
 #'   \code{\link{run_multiverse_analysis}}, a \code{pre_post_multiverse} object
 #'   from \code{\link{run_pre_post_multiverse}}, or a data frame of results
 #'   with columns \code{b}, \code{ci.lb}, \code{ci.ub}, \code{pval}, \code{k}
 #'   and one column per factor (see \code{factors})
-#' @param ylim_lower Lower limit for effect size axis. Default: NULL (auto-calculated as min CI * 1.1)
-#' @param ylim_upper Upper limit for effect size axis. Default: NULL (auto-calculated as max CI * 1.1)
+#' @param ylim_lower Lower limit for effect size axis. Default: NULL (the
+#'   lowest confidence limit, minus 5\% of the plotted range)
+#' @param ylim_upper Upper limit for effect size axis. Default: NULL (the
+#'   highest confidence limit, plus 5\% of the plotted range)
 #' @param colorblind_friendly Logical. Use colorblind-friendly palette. Default: TRUE
 #' @param interactive Logical. Return interactive plotly (TRUE) or static ggplot2 (FALSE). Default: TRUE
 #' @param factors Character vector naming the columns of the results that hold
@@ -20,6 +22,11 @@
 #'   \code{NULL}, which uses the \code{wf_*}, \code{ma_method} and
 #'   \code{dependency} columns for a \code{multiverse_result} or a data
 #'   frame, and the \code{factors} element of a \code{pre_post_multiverse}.
+#' @param multiverse Optional character vector of \code{multiverse_id} values
+#'   to draw. Non-equivalent (type N) factors create separate multiverses that
+#'   answer different questions; name one here to draw its curve on its own.
+#'   Default: \code{NULL}, which draws all results in one curve and warns if
+#'   they come from more than one multiverse.
 #' @param ... Additional arguments (currently unused)
 #'
 #' @return A plotly object if interactive = TRUE, otherwise a ggplot2 object
@@ -31,7 +38,7 @@
 #' \itemize{
 #'   \item Effect sizes ordered by magnitude
 #'   \item 95\% confidence intervals
-#'   \item Color coding by number of included studies
+#'   \item Color coding by number of included effect sizes
 #'   \item Horizontal reference line at zero
 #' }
 #'
@@ -39,7 +46,7 @@
 #' \itemize{
 #'   \item Which factors (study inclusion criteria)
 #'   \item How factors (analytical choices)
-#'   \item Tiles colored by number of studies
+#'   \item Tiles colored by number of effect sizes
 #'   \item "Combined" indicates all levels included
 #' }
 #'
@@ -95,6 +102,7 @@ plot_spec_curve <- function(x,
                             colorblind_friendly = TRUE,
                             interactive = TRUE,
                             factors = NULL,
+                            multiverse = NULL,
                             ...) {
 
   input <- resolve_plot_input(x, factors,
@@ -104,12 +112,36 @@ plot_spec_curve <- function(x,
   factor_labels <- input$labels
   factor_groups <- input$factor_groups
 
-  # Auto-detect y-axis limits
+  # Separate multiverses (type N factors) answer different questions. One
+  # curve over all of them ranks estimates that should not be compared, so the
+  # user can pick a multiverse, and is warned when several are mixed.
+  if ("multiverse_id" %in% colnames(data)) {
+    available_ids <- unique(as.character(data$multiverse_id))
+    if (!is.null(multiverse)) {
+      unknown_ids <- setdiff(multiverse, available_ids)
+      if (length(unknown_ids) > 0) {
+        stop("`multiverse` names id(s) not present in the results: ",
+             paste(unknown_ids, collapse = ", "),
+             ". Available: ", paste(available_ids, collapse = ", "))
+      }
+      data <- data[as.character(data$multiverse_id) %in% multiverse, , drop = FALSE]
+    } else if (length(available_ids) > 1) {
+      warning("The results contain ", length(available_ids),
+              " separate multiverses (", paste(available_ids, collapse = ", "),
+              ") and they are drawn in one curve. Use `multiverse = \"<id>\"` ",
+              "to draw one at a time.", call. = FALSE)
+    }
+  } else if (!is.null(multiverse)) {
+    stop("`multiverse` was given, but the results have no `multiverse_id` column.")
+  }
+
+  # Auto-detect y-axis limits (see compute_ci_axis_limits() for the rule)
+  auto_limits <- compute_ci_axis_limits(data$ci.lb, data$ci.ub)
   if (is.null(ylim_lower)) {
-    ylim_lower <- min(data$ci.lb, na.rm = TRUE) * 1.1
+    ylim_lower <- auto_limits[1]
   }
   if (is.null(ylim_upper)) {
-    ylim_upper <- max(data$ci.ub, na.rm = TRUE) * 1.1
+    ylim_upper <- auto_limits[2]
   }
 
   # Create levels for the y-axis by combining labels with data values
@@ -154,14 +186,15 @@ plot_spec_curve <- function(x,
     levels = rev(unlist(factor_levels))
   )
 
-  # Rank effect sizes for x-axis
-  x_rank <- rank(data$b, ties.method = "random")
+  # Rank effect sizes for x-axis. Ties keep their order in the results table,
+  # so the same results always give the same plot (a random tie-break did not).
+  x_rank <- rank(data$b, ties.method = "first")
 
   # Expand x_rank across all levels of yvar
   xvar <- rep(x_rank, each = length(levels(yvar)))
 
   # Select columns required for plotting ("set" is carried along when present)
-  plot_cols <- intersect(c(all_factors, "b", "ci.lb", "ci.ub", "pval", "k", "set"), colnames(data))
+  plot_cols <- intersect(c(all_factors, "b", "ci.lb", "ci.ub", "pval", "k", "set", "k_studies"), colnames(data))
   plot_data <- data %>%
     dplyr::select(dplyr::all_of(plot_cols))
 
@@ -258,7 +291,10 @@ plot_spec_curve <- function(x,
            "95% CI: [", round(as.numeric(row["ci.lb"]), 3), ", ",
            round(as.numeric(row["ci.ub"]), 3), "]\n",
            "p-value: ", format.pval(as.numeric(row["pval"]), digits = 3), "\n",
-           "k studies: ", row["k"], "\n\n",
+           # `k` counts effect sizes; the study count is shown when available
+           "k effect sizes: ", row["k"], "\n",
+           if ("k_studies" %in% names(row)) paste0("studies: ", row["k_studies"], "\n") else "",
+           "\n",
            factor_info)
   })
 

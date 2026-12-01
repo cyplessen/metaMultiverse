@@ -12,7 +12,9 @@
 #' @param x_var Column name for x-axis values. Default: "b" (effect size)
 #' @param y_var Column name for y-axis values. Default: "pval" (p-value)
 #' @param colorblind_friendly Logical. Use colorblind-friendly palette. Default: TRUE
-#' @param cutoff Minimum number of studies required for inclusion. Default: 5
+#' @param cutoff Minimum number of studies required for inclusion. Default: 5.
+#'   Applied to the \code{k_studies} column when the results have one, and
+#'   otherwise to \code{k} (which counts effect sizes, not studies).
 #' @param x_breaks Numeric vector of x-axis break points. Default: NULL (auto-generated)
 #' @param y_breaks Numeric vector of y-axis break points for log scale.
 #'   Default: c(1e-11, 1e-10, 1e-9, 1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 0.001, 0.01, 0.05, 0.1, 0.5, 1)
@@ -91,10 +93,14 @@ plot_voe <- function(
                               use_default = FALSE, require_factors = FALSE)
   data <- input$data
 
+  # The cutoff is documented as a number of studies, so it is applied to the
+  # study count where the results have one (see .plot_study_count_column).
+  study_count_col <- .plot_study_count_column(data)
+
   # Filter and prepare data
   data <- data %>%
     dplyr::mutate(!!dplyr::sym(y_var) := ifelse(!!dplyr::sym(y_var) < 1e-11, 1e-11, !!dplyr::sym(y_var))) %>%
-    dplyr::filter(k >= cutoff)
+    dplyr::filter(.data[[study_count_col]] >= cutoff)
 
   if (nrow(data) == 0) {
     stop(paste("No analyses with at least", cutoff, "studies"))
@@ -108,7 +114,7 @@ plot_voe <- function(
 
   # Add tooltips only if interactive
   if (interactive) {
-    data <- generate_tooltip_voe(data, x_var, y_var,
+    data <- generate_tooltip_voe(data, x_var, y_var, k_col = study_count_col,
                                  factors = input$factors, factor_labels = input$labels)
   }
 

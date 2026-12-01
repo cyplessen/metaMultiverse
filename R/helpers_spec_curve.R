@@ -124,3 +124,30 @@ assign_quantile_levels <- function(data, k_column, num_levels = 9) {
 
   return(data)
 }
+
+# -----------------------------------------------------------------------------
+# 4. Axis limits that contain every confidence interval
+# -----------------------------------------------------------------------------
+#' Axis limits that contain every confidence interval
+#'
+#' Returns the lowest and highest confidence limit, each moved outwards by a
+#' share of the plotted range.
+#'
+#' Why this exists: the specification curve used to set its limits to
+#' \code{min(ci.lb) * 1.1} and \code{max(ci.ub) * 1.1}. Multiplying moves a
+#' positive lower limit upwards (and a negative upper limit downwards), so the
+#' outermost intervals were cut off whenever all estimates had the same sign.
+#' Padding by a share of the range always moves the limits outwards.
+#'
+#' @param ci_lb Numeric vector of lower confidence limits.
+#' @param ci_ub Numeric vector of upper confidence limits.
+#' @param padding Share of the range added on each side. Default: 0.05.
+#' @return Numeric vector of length 2: lower and upper axis limit.
+#' @examples
+#' # all intervals positive: the lower limit stays below the lowest interval
+#' metaMultiverse:::compute_ci_axis_limits(c(0.2, 0.3), c(0.4, 0.6))
+#' @keywords internal
+compute_ci_axis_limits <- function(ci_lb, ci_ub, padding = 0.05) {
+  ci_range <- range(c(ci_lb, ci_ub), na.rm = TRUE)
+  ci_range + c(-1, 1) * padding * diff(ci_range)
+}

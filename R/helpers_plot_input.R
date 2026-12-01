@@ -16,6 +16,14 @@
   imputed_post_sd = "Imputed Post SD"
 )
 
+# Name of the column that counts studies. Results from 0.4.1 onwards carry
+# `k_studies`; older results and hand-made data frames only have `k`, which
+# counts effect sizes. Plots that speak of "studies" use this helper so they
+# show the study count whenever it is available.
+.plot_study_count_column <- function(data) {
+  if ("k_studies" %in% colnames(data)) "k_studies" else "k"
+}
+
 # Columns that the package's own results tables use as factors, in the order
 # they are drawn: which factors (wf_*) first, then the how factors.
 .plot_detect_factors <- function(data) {

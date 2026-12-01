@@ -21,7 +21,9 @@ generate_tooltip_voe(
 
 \item{y}{Character. Name of the y-variable column for the pvalue.}
 
-\item{k_col}{Character. Name of the column containing the number of studies (default: "k").}
+\item{k_col}{Character. Name of the column with the count shown in the
+tooltip. \code{"k"} (the default) is labelled as effect sizes, any other
+column as studies.}
 
 \item{set_col}{Character. Name of the column containing the study set IDs (default: "set").
 Omitted from the tooltip when the column is absent.}
