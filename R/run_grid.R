@@ -118,6 +118,19 @@ run_multiverse_grid <- function(grid, within_study_correlation = 0.6,
       next
     }
 
+    # Per-estimator minimum (opt-in via domain_config). Checked here, after
+    # the overrides, because the rule belongs to the estimator that actually
+    # runs, which in the bias layer can differ from the grid column.
+    method_minimum <- config$min_studies_by_method[ma_method]
+    if (length(method_minimum) == 1 && !is.na(method_minimum) &&
+        k_studies < method_minimum) {
+      note(spec$spec_id, "too_few_studies",
+           paste0(k_studies, " studies < min_studies_by_method[\"",
+                  ma_method, "\"] = ", method_minimum))
+      if (progress) utils::setTxtProgressBar(pb, i)
+      next
+    }
+
     fit <- tryCatch({
       if (dependency %in% c("select_max", "select_min")) {
         run_select_dependency(dat, ma_method, dependency)

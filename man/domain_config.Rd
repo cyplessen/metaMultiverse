@@ -16,7 +16,8 @@ domain_config(
   fixed_decisions = NULL,
   notes = NULL,
   min_k = NULL,
-  min_k_sensitivity = NULL
+  min_k_sensitivity = NULL,
+  min_studies_by_method = NULL
 )
 }
 \arguments{
@@ -58,6 +59,18 @@ X/D layer).}
 reflection notes, carried into reports.}
 
 \item{min_k, min_k_sensitivity}{Legacy aliases.}
+
+\item{min_studies_by_method}{Optional named numeric vector with a higher
+minimum number of unique studies for single estimators, for example
+\code{c("pet-peese" = 10, "p-uniform" = 10)}. Regression-based bias
+corrections are unstable on few studies, so they can be held to a
+stricter rule than \code{min_studies} without shrinking the rest of the
+multiverse. Names must be registered estimators (see
+\code{\link{list_ma_methods}}); values must be at least
+\code{min_studies}. A specification that falls below its estimator's
+minimum is not run and is recorded in the attrition ledger under
+\code{"too_few_studies"}. Default \code{NULL}: every estimator uses
+\code{min_studies}.}
 }
 \value{
 An object of class \code{"mv_domain_config"}.

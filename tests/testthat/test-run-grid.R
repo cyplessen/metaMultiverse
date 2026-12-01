@@ -175,6 +175,101 @@ test_that("rho is exposed and changes aggregate-based results", {
   expect_true(any(abs(merged$se.x - merged$se.y) > 1e-8))
 })
 
+# --- per-estimator minimum number of studies ---------------------------------
+
+# One data fork with a small level (8 studies) and a large one (30 studies),
+# a method fork with reml and pet-peese, and two dependency strategies. Known
+# truth: with a minimum of 10 studies for pet-peese only, exactly the two
+# pet-peese specifications on the 8-study subset are skipped.
+simulate_small_and_large_subset <- function() {
+  set.seed(21)
+  n_studies <- 30
+  data.frame(
+    study = paste0("s", seq_len(n_studies)),
+    es_id = seq_len(n_studies),
+    yi = rnorm(n_studies, mean = 0.4, sd = 0.25),
+    vi = runif(n_studies, min = 0.02, max = 0.10),
+    format = rep(c("guided", "unguided"), times = c(8, 22)),
+    stringsAsFactors = FALSE
+  )
+}
+
+build_min_studies_config <- function(min_studies_by_method = NULL) {
+  domain_config(
+    domain = "min_studies_demo",
+    forks = list(
+      # FORK (data): which delivery formats enter the analysis
+      fork("format", "data", "uncertain", "clinical", warrant2(),
+           column = "format",
+           levels = list(guided_only = "guided",
+                         all_formats = c("guided", "unguided")),
+           reference = "all_formats"),
+      # FORK (analysis): estimator
+      fork("ma_method", "analysis", "uncertain", "analytic", warrant2(),
+           levels = c("reml", "pet-peese"), reference = "reml"),
+      # FORK (analysis): dependency handling (a fork needs two levels)
+      fork("dependency", "analysis", "uncertain", "analytic", warrant2(),
+           levels = c("aggregate", "select_max"), reference = "aggregate")
+    ),
+    estimand = list(population = "sim adults", intervention = "sim tx",
+                    outcome = "symptoms", timepoint = "post"),
+    min_studies = 5,
+    min_studies_by_method = min_studies_by_method
+  )
+}
+
+test_that("a per-estimator minimum skips only that estimator on small subsets", {
+  dat <- simulate_small_and_large_subset()
+
+  default_run <- run_multiverse_grid(
+    build_specification_grid(build_min_studies_config(), dat),
+    progress = FALSE
+  )
+  strict_run <- run_multiverse_grid(
+    build_specification_grid(
+      build_min_studies_config(c("pet-peese" = 10)), dat
+    ),
+    progress = FALSE
+  )
+
+  # default: all eight specifications run
+  # (2 subsets x 2 estimators x 2 dependency strategies)
+  expect_equal(nrow(default_run$results), 8)
+
+  # with the rule: pet-peese on the 8-study subset is all that is missing
+  expect_equal(nrow(strict_run$results), 6)
+  skipped <- setdiff(default_run$results$spec_id, strict_run$results$spec_id)
+  skipped_rows <- default_run$results[
+    default_run$results$spec_id %in% skipped,
+  ]
+  expect_equal(nrow(skipped_rows), 2)
+  expect_true(all(skipped_rows$ma_method == "pet-peese"))
+  expect_true(all(skipped_rows$format == "guided_only"))
+
+  # the skips are recorded with their reason, not dropped silently
+  ledger_rows <- strict_run$attrition[
+    strict_run$attrition$spec_id %in% skipped,
+  ]
+  expect_equal(ledger_rows$stage, rep("too_few_studies", 2))
+  expect_true(all(grepl("8 studies < min_studies_by_method",
+                        ledger_rows$reason)))
+
+  # every specification that still runs has the same numbers as before
+  kept <- default_run$results[!default_run$results$spec_id %in% skipped, ]
+  expect_equal(strict_run$results$b, kept$b)
+  expect_equal(strict_run$results$ci.lb, kept$ci.lb)
+  expect_equal(strict_run$results$ci.ub, kept$ci.ub)
+})
+
+test_that("domain_config() refuses a malformed per-estimator minimum", {
+  expect_error(build_min_studies_config(c(10)), "one unique estimator name")
+  expect_error(build_min_studies_config(c("no-such-method" = 10)),
+               "not registered")
+  # below the general minimum the rule could never apply
+  expect_error(build_min_studies_config(c("pet-peese" = 3)),
+               "at least `min_studies`")
+})
+
 # --- ignored dependency in the bias layer --------------------------------------
 
 build_ignore_dependency_config <- function(decision = "indefensible") {
