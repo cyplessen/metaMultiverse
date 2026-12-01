@@ -71,9 +71,15 @@ plot_two_layer <- function(result, cell) {
 #' @param result An \code{mv_grid_result}.
 #' @param color_by Fork name to color points by (default dependency if
 #'   present).
+#' @param ci_coverage Share of the confidence limits that the y-axis must
+#'   contain, between 0 and 1 (default 0.95). The axis always contains every
+#'   point estimate. Intervals that reach further are drawn up to the edge of
+#'   the panel and counted in the caption; no specification is removed. Use
+#'   \code{ci_coverage = 1} to show every interval in full, which is what
+#'   versions up to 0.4.1 did.
 #' @return A ggplot object.
 #' @export
-plot_grid_spec_curve <- function(result, color_by = NULL) {
+plot_grid_spec_curve <- function(result, color_by = NULL, ci_coverage = 0.95) {
   stopifnot(inherits(result, "mv_grid_result"))
   df <- result$results
   df <- df[df$layer == "inference", , drop = FALSE]
@@ -81,6 +87,20 @@ plot_grid_spec_curve <- function(result, color_by = NULL) {
     color_by <- if ("dependency" %in% names(df)) "dependency" else NULL
   }
   df <- df[order(df$cell_id, df$b), ]
+
+  # One very wide interval (typically PET-PEESE on few studies) used to set
+  # the axis for all panels and flatten every curve. The axis is now set from
+  # the estimates and the bulk of the intervals; see compute_curve_axis_limits().
+  axis_limits <- compute_curve_axis_limits(df$b, df$ci.lb, df$ci.ub,
+                                           ci_coverage = ci_coverage)
+  n_cut <- sum(df$ci.lb < axis_limits[1] | df$ci.ub > axis_limits[2])
+  cut_caption <- if (n_cut > 0) {
+    sprintf(paste0("%d of %d confidence intervals extend beyond the axis. ",
+                   "Use ci_coverage = 1 to show them in full."),
+            n_cut, nrow(df))
+  } else {
+    NULL
+  }
   df$spec_rank <- stats::ave(seq_len(nrow(df)), df$cell_id,
                              FUN = seq_along)
 
@@ -103,8 +123,60 @@ plot_grid_spec_curve <- function(result, color_by = NULL) {
     ggplot2::labs(
       title = "Specification curves per estimand cell",
       x = "specifications, ordered by effect size",
-      y = "Hedges' g"
+      y = "Hedges' g",
+      caption = cut_caption
     ) +
+    # coord_cartesian() zooms without dropping data, so an interval that
+    # leaves the panel is still drawn up to its edge
+    ggplot2::coord_cartesian(ylim = axis_limits) +
     ggplot2::theme_minimal() +
     ggplot2::theme(legend.position = "bottom")
+}
+
+#' Axis limits for a specification curve that one wide interval cannot dominate
+#'
+#' Returns limits that contain every point estimate and the central
+#' \code{ci_coverage} share of the confidence limits, padded by 5\% of their
+#' range.
+#'
+#' Why this exists: with a shared y-axis, a single specification with a very
+#' wide interval stretches the axis until all other estimates collapse into a
+#' flat line. Point estimates are what the curve is read for, so they are
+#' always inside the limits; only the most extreme interval ends are allowed
+#' to leave the panel.
+#'
+#' Fork: the cut-off could also be a multiple of the interquartile range of
+#' the estimates. A quantile of the confidence limits was chosen because it
+#' can be stated in one sentence in a figure caption.
+#'
+#' @param b Numeric vector of point estimates.
+#' @param ci_lb,ci_ub Numeric vectors of lower and upper confidence limits.
+#' @param ci_coverage Share of the confidence limits to contain (0 to 1).
+#'   With 1 the limits contain every interval.
+#' @param padding Share of the range added on each side. Default: 0.05.
+#' @return Numeric vector of length 2: lower and upper axis limit.
+#' @examples
+#' # 20 ordinary intervals and one very wide one
+#' b <- seq(0.2, 0.6, length.out = 21)
+#' ci_lb <- b - 0.1
+#' ci_ub <- b + 0.1
+#' ci_lb[1] <- -3
+#' metaMultiverse:::compute_curve_axis_limits(b, ci_lb, ci_ub)
+#' @keywords internal
+compute_curve_axis_limits <- function(b, ci_lb, ci_ub, ci_coverage = 0.95,
+                                      padding = 0.05) {
+  if (!is.numeric(ci_coverage) || length(ci_coverage) != 1 ||
+      is.na(ci_coverage) || ci_coverage <= 0 || ci_coverage > 1) {
+    stop("`ci_coverage` must be a single number above 0 and at most 1.",
+         call. = FALSE)
+  }
+  tail_share <- (1 - ci_coverage) / 2
+  lower <- stats::quantile(ci_lb, probs = tail_share, na.rm = TRUE, names = FALSE)
+  upper <- stats::quantile(ci_ub, probs = 1 - tail_share, na.rm = TRUE, names = FALSE)
+
+  # every point estimate stays visible, whatever the intervals do
+  lower <- min(lower, b, na.rm = TRUE)
+  upper <- max(upper, b, na.rm = TRUE)
+
+  c(lower, upper) + c(-1, 1) * padding * (upper - lower)
 }
