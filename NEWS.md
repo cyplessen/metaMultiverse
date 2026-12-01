@@ -1,3 +1,53 @@
+# metaMultiverse 0.4.1 (unreleased)
+
+Bug fixes from a code review. No estimate, confidence interval or p-value
+changes: the results of the classic pipeline (753 specifications on
+`data_digDep`) and of the `eunx-workflow` vignette were compared before and
+after and are identical.
+
+## Bug Fixes
+
+* `run_multiverse_analysis()`: a specification that ran but produced no usable
+  estimate (for example a failed fit) used to disappear from the results and
+  was still counted as successful. It is now listed with its reason in
+  `multiverse_warnings`, counted in the new element `n_no_estimate`, and no
+  longer counted in `n_successful`.
+* Results of the classic pipeline gain `k_studies` (unique studies) and `n_es`
+  (effect sizes), appended as the last columns. `k` is unchanged; it has
+  always counted effect sizes, although plots and documentation called it
+  the number of studies. The wording is corrected.
+* The results table no longer has a duplicated `multiverse_id.1` column.
+* `plot_spec_curve()`: the default axis limits contain every confidence
+  interval. The earlier rule cut off the lowest intervals when all lower
+  limits were positive. Ties are ranked in table order, so the same results
+  always give the same plot.
+* `plot_spec_curve()` gains `multiverse` to draw a single multiverse, and
+  warns when results from several multiverses (type N factors) are drawn in
+  one curve.
+* `plot_voe()`: `cutoff` is applied to `k_studies` when the results have that
+  column, as the documentation and the plot title say. Results without it
+  are filtered on `k` as before.
+* `check_data_multiverse()` converts numeric or factor `study` identifiers to
+  character, with a message, instead of stopping with a type error.
+* `general_multiverse_enhanced()` (deprecated) failed on every call with
+  `object 'mod' not found`. It now delegates to `general_multiverse()`.
+* `create_multiverse_specifications()`: when `ma_methods = NULL` selects all
+  methods, a message says that `bayesmeta` is included and slow, and how to
+  leave it out. The default set itself is unchanged.
+* `rve` stops with a message naming the missing package when `clubSandwich`
+  is not installed.
+* `pet-peese-corrected`: when a negative estimate is set to 0, the result
+  carries a note with the uncorrected value. The interval and p-value are
+  still those of the uncorrected estimate, as before.
+
+## Not reproduced
+
+* A reported hang of `create_multiverse_specifications()` with a
+  single-level factor could not be reproduced on 0.4.0. A test now pins that
+  single-level factors run for decisions E, U and N.
+
+---
+
 # metaMultiverse 0.4.0 (2026-09-18)
 
 This release adds an estimand-aware architecture for declaring decisions as

@@ -5,7 +5,7 @@
 [![R-CMD-check](https://github.com/cyplessen/metaMultiverse/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/cyplessen/metaMultiverse/actions/workflows/R-CMD-check.yaml)
 ![R](https://img.shields.io/badge/R-%E2%89%A54.1-blue)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
-![Tests](https://img.shields.io/badge/tests-1078%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-1227%20passing-brightgreen)
 <!-- badges: end -->
 
 > **Principled Multiverse Meta-Analysis in R**
@@ -22,7 +22,7 @@
 - 📊 **Beautiful Visualizations**: Specification curves and Vibration of Effects (VoE) plots
 - 🔄 **Flexible Pipeline**: Clean, pipeable workflow using `%>%` or `|>`
 - 📖 **Comprehensive Documentation**: Two detailed vignettes with fully executable examples
-- ✅ **Well-Tested**: 1078 passing expectations in 184 tests with full integration coverage
+- ✅ **Well-Tested**: 1227 passing expectations in 196 tests with full integration coverage
 
 ---
 
@@ -79,17 +79,10 @@ plot_spec_curve(results)
 plot_voe(results)
 ```
 
-**Output:**
-```
-✅ Factor setup complete
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-📊 Population (simple)
-   Column: wf_3 | Decision: E (Equivalent)
-   Levels: adult, mixed, young (+ all combined)
-
-Running 36 specifications...
-✅ 36/36 successful (100%)
-```
+The run prints the factor setup and the size of the grid (180 specifications
+for this example). Of these, 108 are unique meta-analyses with at least five
+studies; the others are skipped, and each skipped or failed specification is
+listed with its reason in `results$multiverse_warnings`.
 
 ---
 
