@@ -41,6 +41,12 @@
 #'   minimum is not run and is recorded in the attrition ledger under
 #'   \code{"too_few_studies"}. Default \code{NULL}: every estimator uses
 #'   \code{min_studies}.
+#'   Note that this makes the grid unbalanced: small subsets then hold every
+#'   estimator except the restricted one, so the estimator fork is confounded
+#'   with the data forks and marginal comparisons between estimators mix the
+#'   two. It therefore suits a sensitivity analysis more than a primary one.
+#'   To measure what an estimator does on identical trials, use
+#'   \code{\link{fork_contrast}}.
 #' @param fixed_decisions Optional named list of decisions deliberately NOT
 #'   varied (warrant-based fixing): each a list with \code{value} and
 #'   \code{justification}. Rendered as the fixed-decision table in reports so

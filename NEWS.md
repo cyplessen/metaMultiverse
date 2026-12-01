@@ -35,6 +35,15 @@ returns what it returned in 0.4.1.
   options and their number of specifications, and the result carries a
   `complete_crossing` attribute. The documentation explains why first-order
   shares can exceed 100% in an incomplete crossing.
+* `fork_contrast()` compares one level of a fork with its reference level as
+  a paired contrast: each specification is paired with the one that is
+  identical on every other fork within the same estimand cell, so an
+  estimator contrast (for example PET-PEESE minus REML) is taken on
+  identical trials. It returns the pairs, a per-cell summary (number of
+  pairs, median and range of the difference) and the specifications without
+  a partner. Forks that change the question are refused. The documentation
+  of `min_studies_by_method` now says that it unbalances the grid and points
+  here.
 
 ## Bug Fixes
 

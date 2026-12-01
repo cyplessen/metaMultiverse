@@ -70,7 +70,13 @@ multiverse. Names must be registered estimators (see
 \code{min_studies}. A specification that falls below its estimator's
 minimum is not run and is recorded in the attrition ledger under
 \code{"too_few_studies"}. Default \code{NULL}: every estimator uses
-\code{min_studies}.}
+\code{min_studies}.
+Note that this makes the grid unbalanced: small subsets then hold every
+estimator except the restricted one, so the estimator fork is confounded
+with the data forks and marginal comparisons between estimators mix the
+two. It therefore suits a sensitivity analysis more than a primary one.
+To measure what an estimator does on identical trials, use
+\code{\link{fork_contrast}}.}
 }
 \value{
 An object of class \code{"mv_domain_config"}.
