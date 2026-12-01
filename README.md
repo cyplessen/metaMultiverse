@@ -1,7 +1,7 @@
 # metaMultiverse <img src="man/figures/logo.svg" align="right" height="139" alt="" />
 
 <!-- badges: start -->
-![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)
+![Version](https://img.shields.io/badge/version-0.4.1-blue.svg)
 [![R-CMD-check](https://github.com/cyplessen/metaMultiverse/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/cyplessen/metaMultiverse/actions/workflows/R-CMD-check.yaml)
 ![R](https://img.shields.io/badge/R-%E2%89%A54.1-blue)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
