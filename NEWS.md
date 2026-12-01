@@ -39,6 +39,11 @@ returns what it returned in 0.4.1.
   exists inside it (for example care-as-usual with any intervention, when no
   single intervention has enough care-as-usual trials). Before, every cell on
   a pooled level was dropped, which left some domains with one cell.
+* The choice of cells as a fork. `disjoint_cell_sets()` lists every way to
+  carve a domain into non-overlapping clinical questions, and
+  `partition_divergence_sets()` runs the between/within split under each and
+  reports the range. Where the range is wide, the between-question share is
+  mostly a statement about which cells were compared.
 * `attribute_variance()`: the warning about entangled forks names the tied
   options and their number of specifications, and the result carries a
   `complete_crossing` attribute. The documentation explains why first-order

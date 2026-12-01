@@ -332,3 +332,92 @@ test_that("a pooled cell is kept when nothing more specific exists in it", {
   # and the kept cells can be compared without an overlap error
   expect_no_error(partition_divergence(res_thin, measure = "options"))
 })
+
+test_that("cell sets: every maximal non-overlapping set, none with one cell", {
+  # res_full has wl, cau and all_controls; all_controls overlaps both, so the
+  # only set with two or more cells is {wl, cau}
+  sets <- disjoint_cell_sets(res_full)
+  expect_length(sets, 1)
+  expect_setequal(sets[[1]], c("comparator=wl", "comparator=cau"))
+})
+
+test_that("cell sets treat the choice among overlapping cells as a fork", {
+  # Emulate a thin domain: keep three cells of which two overlap partly
+  # (wl with any format; cau with individual; all controls with group).
+  dat <- simulate_multiverse_data(n_studies = 150, es_per_study = 1:2,
+                                  seed = 5)
+  cfg <- domain_config(
+    domain = "cell_sets",
+    forks = list(
+      fork("comparator", "data", "changes_question", "clinical", warrant_m(),
+           column = "comparator",
+           levels = list(wl = "wl", cau = "cau",
+                         all_controls = c("wl", "cau", "other")),
+           reference = "all_controls"),
+      fork("format", "data", "changes_question", "clinical", warrant_m(),
+           column = "format",
+           levels = list(ind = "ind", grp = "grp",
+                         any_format = unique(dat$format)),
+           reference = "any_format"),
+      fork("ma_method", "analysis", "uncertain", "analytic", warrant_m(),
+           levels = c("reml", "pm"), reference = "reml"),
+      fork("dependency", "analysis", "uncertain", "analytic", warrant_m(),
+           levels = c("aggregate", "select_max"), reference = "aggregate")
+    ),
+    estimand = list(population = "sim", intervention = "tx",
+                    outcome = "y", timepoint = "post")
+  )
+  res <- run_multiverse_grid(build_specification_grid(cfg, dat),
+                             progress = FALSE)
+  kept <- c("comparator=cau|format=ind",
+            "comparator=wl|format=any_format",
+            "comparator=all_controls|format=grp")
+  res$results <- res$results[res$results$cell_id %in% kept, , drop = FALSE]
+
+  # wl|any and all|grp share the waitlist group trials; cau|ind is disjoint
+  # from both. So there are exactly two ways to carve the domain.
+  sets <- disjoint_cell_sets(res)
+  expect_length(sets, 2)
+  as_keys <- vapply(sets, function(s) paste(sort(s), collapse = " + "),
+                    character(1))
+  expect_setequal(as_keys, c(
+    paste(sort(kept[c(1, 2)]), collapse = " + "),
+    paste(sort(kept[c(1, 3)]), collapse = " + ")))
+
+  # known cell means make the two splits differ by construction
+  for (i in seq_along(kept)) {
+    rows <- res$results$cell_id == kept[i]
+    res$results$b[rows] <- c(0.2, 0.2, 0.8)[i]
+  }
+  splits <- partition_divergence_sets(res, measure = "options")
+  expect_equal(nrow(splits), 2)
+  # cells 1 and 2 have the same mean; cells 1 and 3 differ by 0.6
+  expect_equal(sort(splits$sd_between), c(0, 0.3))
+  rng <- attr(splits, "range")
+  between <- rng[rng$quantity == "sd_between", ]
+  expect_equal(between$min, 0)
+  expect_equal(between$max, 0.3)
+  expect_equal(between$n_sets, 2)
+
+  # each row equals a direct call with that set
+  direct <- partition_divergence(res, cells = sets[[1]], measure = "options")
+  expect_equal(splits$between_share[1], direct$between_share)
+})
+
+test_that("a single separable question has no sets and says so", {
+  one_cell <- res_full
+  one_cell$results <- one_cell$results[
+    one_cell$results$cell_id == "comparator=all_controls", , drop = FALSE]
+  expect_length(disjoint_cell_sets(one_cell), 0)
+  expect_error(partition_divergence_sets(one_cell), "single separable")
+})
+
+test_that("a set with a cell that cannot be evaluated is NA, not shrunk", {
+  splits <- partition_divergence_sets(
+    res_full, measure = "options",
+    cell_sets = list(c("comparator=wl", "comparator=cau"),
+                     c("comparator=wl", "comparator=cau", "comparator=gone")))
+  expect_false(is.na(splits$between_share[1]))
+  expect_true(is.na(splits$between_share[2]))
+  expect_equal(attr(splits, "range")$n_sets, rep(1, 4))
+})
