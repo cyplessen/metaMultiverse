@@ -75,6 +75,8 @@
 #'   settings (\code{ma_method}, \code{dependency}) that this level imposes.
 #'   Used chiefly by indefensible forks in the bias layer (e.g. a
 #'   fixed-effect level overriding \code{ma_method = "fe"}).
+#'   \code{dependency = "ignore"} treats every effect size as independent;
+#'   it is meant for indefensible forks only and gives a warning elsewhere.
 #' @param tolerance Deprecated alias for \code{equivalence_margin}.
 #'
 #' @return An object of class \code{"mv_fork"}.
@@ -178,6 +180,29 @@ fork <- function(name,
              paste(unknown, collapse = ", "), call. = FALSE)
       }
     }
+  }
+
+  # Ignoring the dependency between effect sizes is not a defensible analysis
+  # (standard errors come out too small), so it may only enter the bias layer.
+  # ANALYTIC DECISION: refused as a level of the dependency fork, and warned
+  # about when an override brings it into an equivalent or uncertain fork.
+  if (name == "dependency" && "ignore" %in% names(levels)) {
+    stop("fork \"dependency\": \"ignore\" is not accepted as a level. ",
+         "Ignoring dependency belongs in the bias layer: add an ",
+         "indefensible analysis fork with ",
+         "overrides = list(<level> = list(dependency = \"ignore\")).",
+         call. = FALSE)
+  }
+  ignores_dependency <- vapply(overrides, function(override) {
+    identical(override$dependency, "ignore")
+  }, logical(1))
+  if (any(ignores_dependency) && decision != "indefensible") {
+    warning("fork \"", name, "\": level(s) ",
+            paste(names(overrides)[ignores_dependency], collapse = ", "),
+            " ignore the dependency between effect sizes, and the fork is ",
+            "ruled \"", decision, "\", so these specifications enter the ",
+            "inference layer. Rule the fork indefensible to keep them in ",
+            "the bias layer.", call. = FALSE)
   }
 
   structure(

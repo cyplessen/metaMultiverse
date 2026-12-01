@@ -174,3 +174,79 @@ test_that("rho is exposed and changes aggregate-based results", {
   # with clustered effect sizes, rho must move at least the SEs
   expect_true(any(abs(merged$se.x - merged$se.y) > 1e-8))
 })
+
+# --- ignored dependency in the bias layer --------------------------------------
+
+build_ignore_dependency_config <- function(decision = "indefensible") {
+  domain_config(
+    domain = "ignore_demo",
+    forks = list(
+      # FORK (data): risk of bias restriction
+      fork("rob_exclusion", "data", "uncertain", "analytic", warrant2(),
+           column = "rob",
+           levels = list(keep_all = c(0, 1), low_rob_only = 0),
+           reference = "keep_all"),
+      # FORK (analysis): estimator
+      fork("ma_method", "analysis", "uncertain", "analytic", warrant2(),
+           levels = c("reml", "pm"), reference = "reml"),
+      fork("dependency", "analysis", "uncertain", "analytic", warrant2(),
+           levels = c("aggregate", "modeled"), reference = "aggregate"),
+      # FORK (analysis, bias layer): pretend all effect sizes are independent
+      fork("dependency_handling", "analysis", decision, "analytic",
+           list(basis = "citation",
+                text = "ignoring dependency understates standard errors",
+                citation = "Borenstein et al. 2009"),
+           levels = c("handled", "ignored"),
+           reference = "handled",
+           overrides = list(ignored = list(dependency = "ignore")))
+    ),
+    estimand = list(population = "sim adults", intervention = "sim tx",
+                    outcome = "symptoms", timepoint = "post")
+  )
+}
+
+test_that("an ignored-dependency override reproduces metafor on all effect sizes", {
+  result <- run_multiverse_grid(
+    build_specification_grid(build_ignore_dependency_config(), sim2),
+    progress = FALSE
+  )
+  df <- result$results
+  ignored_row <- df[df$layer == "bias" &
+                      df$dependency_handling %in% "ignored", ]
+  expect_equal(nrow(ignored_row), 1)
+
+  # by hand: REML on every effect size, no aggregation within study
+  by_hand <- metafor::rma(
+    yi = sim2$yi, vi = sim2$vi, method = "REML",
+    control = list(stepadj = 0.5, maxiter = 2000)
+  )
+  expect_equal(ignored_row$b, as.numeric(by_hand$b), tolerance = 1e-10)
+  expect_equal(ignored_row$ci.lb, by_hand$ci.lb, tolerance = 1e-10)
+  expect_equal(ignored_row$ci.ub, by_hand$ci.ub, tolerance = 1e-10)
+  # more effect sizes than studies entered the fit
+  expect_equal(ignored_row$n_es, nrow(sim2))
+  expect_gt(nrow(sim2), length(unique(sim2$study)))
+
+  # the reference bias row still aggregates, and the inference layer has no
+  # specification that ignores dependency
+  handled_row <- df[df$layer == "bias" &
+                      df$dependency_handling %in% "handled", ]
+  expect_false(isTRUE(all.equal(handled_row$b, ignored_row$b)))
+  expect_true(all(is.na(df$dependency_handling[df$layer == "inference"])))
+})
+
+test_that("ignoring dependency is kept out of the inference layer", {
+  # not a level of the dependency fork
+  expect_error(
+    fork("dependency", "analysis", "uncertain", "analytic", warrant2(),
+         levels = c("aggregate", "ignore")),
+    "belongs in the bias layer"
+  )
+  # an override in a fork that is not indefensible is flagged
+  expect_warning(
+    build_ignore_dependency_config(decision = "uncertain"),
+    "enter the inference layer"
+  )
+  # estimators that model the dependency have nothing to ignore
+  expect_false(is_valid_universe(run_ignore_dependency(sim2, "three-level")))
+})

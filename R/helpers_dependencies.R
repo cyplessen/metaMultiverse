@@ -273,6 +273,57 @@ run_select_dependency <- function(dat, ma_method, dependency) {
 }
 
 # =============================================================================
+# IGNORED DEPENDENCY (BIAS LAYER ONLY)
+# =============================================================================
+
+#' Ignore Dependencies Between Effect Sizes
+#'
+#' Fits the estimator to every effect size as if all were independent, also
+#' when several come from the same study. This is the analysis many older
+#' meta-analyses ran. It is not a defensible choice (standard errors are too
+#' small when effect sizes within a study are correlated), so it exists only
+#' to show in the bias layer how far that practice moves the result.
+#'
+#' @param dat Data frame with \code{yi}, \code{vi} and \code{study}.
+#' @param ma_method Name of a registered estimator. It must be one that runs
+#'   on a plain table of effect sizes, which is the same requirement as for
+#'   the aggregate strategy.
+#'
+#' @return A \code{universe_result}, or \code{universe_NA} when the estimator
+#'   cannot run on a plain table of effect sizes or fails.
+#'
+#' @details
+#' Not part of any default and not accepted as a level of a
+#' \code{dependency} fork. It is reached through the \code{overrides} of an
+#' indefensible analysis fork, for example
+#' \code{overrides = list(ignored = list(dependency = "ignore"))}.
+#' In the result, \code{k} counts effect sizes, not studies.
+#'
+#' @keywords internal
+run_ignore_dependency <- function(dat, ma_method) {
+  # An estimator that takes one row per study after aggregation also takes
+  # one row per effect size; estimators that model the dependency themselves
+  # (three-level, RVE) have nothing to ignore and are refused.
+  entry <- .ma_method_registry[[as.character(ma_method)]]
+  if (is.null(entry) || !("aggregate" %in% entry$deps)) {
+    return(universe_NA)
+  }
+
+  res <- tryCatch(
+    entry$fun(dat),
+    error = function(e) {
+      message("[ignore:", ma_method, "] ", e$message)
+      universe_NA
+    }
+  )
+
+  if (is.null(attr(res, "method", exact = TRUE))) {
+    attr(res, "method") <- paste0(ma_method, " (dependency ignored)")
+  }
+  res
+}
+
+# =============================================================================
 # DEPENDENCY STRATEGY COMPARISON
 # =============================================================================
 

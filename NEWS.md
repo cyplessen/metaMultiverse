@@ -1,3 +1,16 @@
+# metaMultiverse (development version)
+
+## New
+
+* Bias layer: an indefensible analysis fork can now show what happens when
+  the dependency between effect sizes is ignored, with
+  `overrides = list(<level> = list(dependency = "ignore"))` in `fork()`.
+  Every effect size then enters the estimator as if independent. This works
+  for estimators that run on a plain table of effect sizes (for example
+  `fe`, `reml`), not for `three-level` or `rve`. It is in no default,
+  `"ignore"` is refused as a level of the `dependency` fork, and `fork()`
+  warns when such an override sits in a fork that is not ruled indefensible.
+
 # metaMultiverse 0.4.1 (2026-12-01)
 
 Bug fixes from a code review. No estimate, confidence interval or p-value

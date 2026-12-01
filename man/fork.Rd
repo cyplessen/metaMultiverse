@@ -69,7 +69,9 @@ re-ruling). Default 0.1. (Alias: \code{tolerance}.)}
 \code{dependency}: named list mapping level label -> list of engine
 settings (\code{ma_method}, \code{dependency}) that this level imposes.
 Used chiefly by indefensible forks in the bias layer (e.g. a
-fixed-effect level overriding \code{ma_method = "fe"}).}
+fixed-effect level overriding \code{ma_method = "fe"}).
+\code{dependency = "ignore"} treats every effect size as independent;
+it is meant for indefensible forks only and gives a warning elsewhere.}
 
 \item{tolerance}{Deprecated alias for \code{equivalence_margin}.}
 }
