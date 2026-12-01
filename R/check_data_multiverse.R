@@ -123,6 +123,17 @@ check_data_multiverse <- function(data) {
     stop(paste("Missing required columns:", paste(missing_columns, collapse = ", ")))
   }
 
+  # Study identifiers are labels, not numbers. Datasets often code them as
+  # integers or factors, which used to stop the check with a type error even
+  # though nothing is wrong with the data. They are converted here, and the
+  # user is told, so the rest of the package can rely on character labels.
+  if ("study" %in% names(data) &&
+      (is.numeric(data$study) || is.factor(data$study))) {
+    message("Converted 'study' from ", class(data$study)[1],
+            " to character. Study identifiers are treated as labels.")
+    data$study <- as.character(data$study)
+  }
+
   # Check data types
   expected_types <- list(
     study = "character",

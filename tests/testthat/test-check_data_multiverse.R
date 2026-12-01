@@ -127,13 +127,8 @@ test_that("incorrect data types trigger errors", {
     regexp = "Data type errors found.*Column 'es_id' is character but should be numeric"
   )
 
-  # Wrong type for study (should be character)
-  bad_data <- valid_data
-  bad_data$study <- as.factor(bad_data$study)
-  expect_error(
-    metaMultiverse::check_data_multiverse(bad_data),
-    regexp = "Data type errors found.*Column 'study' is factor but should be character"
-  )
+  # A factor or numeric study column is not an error: study identifiers are
+  # labels, so they are converted to character (see the dedicated test below)
 
   # Wrong type for yi (should be numeric)
   bad_data <- valid_data
@@ -632,4 +627,35 @@ test_that("existing es_id is preserved if present", {
   # Original es_id should be preserved
   expect_equal(result$es_id, c(100, 200))
   expect_true(attr(result, "multiverse_validated"))
+})
+
+
+# Study identifiers coded as numbers or factors are converted, not rejected
+test_that("numeric and factor study identifiers are converted to character", {
+  valid_data <- create_valid_data()
+
+  numeric_study <- valid_data
+  numeric_study$study <- as.integer(as.factor(numeric_study$study))
+  expect_message(
+    checked_numeric <- suppressWarnings(
+      metaMultiverse::check_data_multiverse(numeric_study)
+    ),
+    regexp = "Converted 'study' from integer to character"
+  )
+  expect_type(checked_numeric$study, "character")
+  # the grouping of effect sizes into studies must be unchanged
+  expect_equal(
+    as.integer(as.factor(checked_numeric$study)),
+    as.integer(as.factor(as.character(numeric_study$study)))
+  )
+
+  factor_study <- valid_data
+  factor_study$study <- as.factor(factor_study$study)
+  expect_message(
+    checked_factor <- suppressWarnings(
+      metaMultiverse::check_data_multiverse(factor_study)
+    ),
+    regexp = "Converted 'study' from factor to character"
+  )
+  expect_identical(checked_factor$study, as.character(valid_data$study))
 })
