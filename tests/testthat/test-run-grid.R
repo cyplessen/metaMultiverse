@@ -379,3 +379,69 @@ test_that("results state the estimator that was run when a fork overrides it", {
   by_hand <- metafor::rma(yi = aggregated$yi, vi = aggregated$vi, method = "FE")
   expect_equal(one_fe$b, as.numeric(by_hand$b), tolerance = 1e-10)
 })
+
+# --- two indefensible forks in one configuration ------------------------------
+
+test_that("two indefensible forks are each varied alone in the bias layer", {
+  two_x_config <- domain_config(
+    domain = "two_x_demo",
+    forks = list(
+      # FORK (data): risk of bias restriction
+      fork("rob_exclusion", "data", "uncertain", "analytic", warrant2(),
+           column = "rob",
+           levels = list(keep_all = c(0, 1), low_rob_only = 0),
+           reference = "keep_all"),
+      fork("ma_method", "analysis", "uncertain", "analytic", warrant2(),
+           levels = c("reml", "pm"), reference = "reml"),
+      fork("dependency", "analysis", "uncertain", "analytic", warrant2(),
+           levels = c("aggregate", "modeled"), reference = "aggregate"),
+      # FORK (analysis, bias layer): fixed effect under heterogeneity
+      fork("model_type", "analysis", "indefensible", "analytic", warrant2(),
+           levels = c("random_effects", "fixed_effect"),
+           reference = "random_effects",
+           overrides = list(fixed_effect = list(ma_method = "fe"))),
+      # FORK (analysis, bias layer): dependency between effect sizes ignored
+      fork("dependency_handling", "analysis", "indefensible", "analytic",
+           warrant2(),
+           levels = c("handled", "ignored"),
+           reference = "handled",
+           overrides = list(ignored = list(dependency = "ignore")))
+    ),
+    estimand = list(population = "sim adults", intervention = "sim tx",
+                    outcome = "symptoms", timepoint = "post")
+  )
+
+  # this call used to stop with "names do not match previous names"
+  grid <- build_specification_grid(two_x_config, sim2)
+  bias_grid <- grid[grid$layer == "bias", ]
+
+  # two levels per fork, one estimand cell: four bias rows, and in each row
+  # exactly one of the two forks is set
+  expect_equal(nrow(bias_grid), 4)
+  expect_true(all(xor(is.na(bias_grid$model_type),
+                      is.na(bias_grid$dependency_handling))))
+
+  bias <- run_multiverse_grid(grid, progress = FALSE)$results
+  bias <- bias[bias$layer == "bias", ]
+  fixed_effect_row <- bias[bias$model_type %in% "fixed_effect", ]
+  ignored_row <- bias[bias$dependency_handling %in% "ignored", ]
+
+  # each row applies its own override and nothing from the other fork
+  expect_equal(fixed_effect_row$ma_method_used, "fe")
+  expect_equal(fixed_effect_row$dependency_used, "aggregate")
+  expect_equal(ignored_row$ma_method_used, "reml")
+  expect_equal(ignored_row$dependency_used, "ignore")
+
+  # known truth: the ignored-dependency row is REML on all effect sizes
+  by_hand <- metafor::rma(
+    yi = sim2$yi, vi = sim2$vi, method = "REML",
+    control = list(stepadj = 0.5, maxiter = 2000)
+  )
+  expect_equal(ignored_row$b, as.numeric(by_hand$b), tolerance = 1e-10)
+
+  # the two reference rows are the same analysis and agree
+  reference_rows <- bias[bias$model_type %in% "random_effects" |
+                           bias$dependency_handling %in% "handled", ]
+  expect_equal(nrow(reference_rows), 2)
+  expect_equal(reference_rows$b[1], reference_rows$b[2])
+})
