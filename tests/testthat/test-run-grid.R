@@ -223,6 +223,9 @@ test_that("an ignored-dependency override reproduces metafor on all effect sizes
   expect_equal(ignored_row$b, as.numeric(by_hand$b), tolerance = 1e-10)
   expect_equal(ignored_row$ci.lb, by_hand$ci.lb, tolerance = 1e-10)
   expect_equal(ignored_row$ci.ub, by_hand$ci.ub, tolerance = 1e-10)
+  # the row says what was run, while the grid coordinate stays the reference
+  expect_equal(ignored_row$dependency_used, "ignore")
+  expect_equal(ignored_row$dependency, "aggregate")
   # more effect sizes than studies entered the fit
   expect_equal(ignored_row$n_es, nrow(sim2))
   expect_gt(nrow(sim2), length(unique(sim2$study)))
@@ -249,4 +252,35 @@ test_that("ignoring dependency is kept out of the inference layer", {
   )
   # estimators that model the dependency have nothing to ignore
   expect_false(is_valid_universe(run_ignore_dependency(sim2, "three-level")))
+})
+
+test_that("results state the estimator that was run when a fork overrides it", {
+  bias_rows <- res2$results[res2$results$layer == "bias", ]
+  fe_rows <- bias_rows[bias_rows$model_type == "fixed_effect", ]
+  ref_rows <- bias_rows[bias_rows$model_type == "random_effects", ]
+  expect_gt(nrow(fe_rows), 0)
+
+  # the grid coordinate stays at the reference level ...
+  expect_true(all(fe_rows$ma_method == "reml"))
+  # ... and the new column says that fixed effect was run
+  expect_true(all(fe_rows$ma_method_used == "fe"))
+  expect_true(all(ref_rows$ma_method_used == "reml"))
+
+  # without an override, coordinate and engine setting are the same
+  inference_rows <- res2$results[res2$results$layer == "inference", ]
+  expect_identical(inference_rows$ma_method_used, inference_rows$ma_method)
+  expect_identical(inference_rows$dependency_used, inference_rows$dependency)
+
+  # known truth: a fixed-effect row reproduces metafor on the same subset
+  one_fe <- fe_rows[1, ]
+  subset_data <- sim2
+  if (one_fe$comparator != "all_controls") {
+    subset_data <- subset_data[subset_data$comparator == one_fe$comparator, ]
+  }
+  aggregated <- metafor::aggregate.escalc(
+    metafor::escalc(yi = yi, vi = vi, data = subset_data),
+    cluster = study, struct = "CS", rho = 0.6
+  )
+  by_hand <- metafor::rma(yi = aggregated$yi, vi = aggregated$vi, method = "FE")
+  expect_equal(one_fe$b, as.numeric(by_hand$b), tolerance = 1e-10)
 })

@@ -28,7 +28,7 @@ returns what it returned in 0.4.1.
 * `summarize_effects()` and `m3_mid_consistency()` gain a `measure` argument
   (default `"paths"`, unchanged output).
 
-## New
+## Bias layer
 
 * Bias layer: an indefensible analysis fork can now show what happens when
   the dependency between effect sizes is ignored, with
