@@ -20,3 +20,11 @@ Comparable across domains under approximate additivity regardless of what
 else is in the grid; computed only over forks that actually vary within
 the cell, and only over specifications where the fork is observed.
 }
+\details{
+Note: \code{sigma_g} is the sample SD (divisor k - 1) of unweighted
+option means, which overstates the spread for forks with few options
+(by a factor of 1.41 for two options). \code{sd_first} from
+\code{\link{attribute_variance}} is the same quantity under a declared
+measure with the population divisor; M1 is kept unchanged so earlier
+results stay reproducible.
+}

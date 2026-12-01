@@ -1,15 +1,32 @@
 # metaMultiverse (development version)
 
-## Bug Fixes
+Summaries under a declared measure, and an exact variance attribution. All
+defaults are unchanged: without the new arguments every existing function
+returns what it returned in 0.4.1.
 
-* `run_multiverse_grid()`: rows whose fork level overrides the estimator (for
-  example a bias-layer `fixed_effect` level with `ma_method = "fe"`) showed
-  the reference method in `ma_method`, so a fixed-effect estimate looked like
-  a REML one. The results gain `ma_method_used` and `dependency_used`, which
-  state what was run. `ma_method` and `dependency` stay the grid coordinates,
-  and no estimate changes.
+## New Features
 
----
+* Declared measure. `fork()` gains `weights` (a weight per level) and
+  `groups` (levels that share one option's mass, so adding a near-duplicate
+  level inside a group does not shift the summaries). `spec_weights()` turns
+  these into one weight per specification within each estimand cell, with
+  three measures: `"declared"`, `"options"` (uniform over options) and
+  `"paths"` (every surviving specification counts once, the previous
+  behaviour). Where a combination of options does not exist, its mass goes to
+  the surviving sibling options, and the drift from the declared weights is
+  reported.
+* `attribute_variance()` splits the spread of estimates within an estimand
+  cell among forks exactly, without a model: first-order and total effects
+  and Shapley effects that add up to the total variance, in effect-size units
+  and as shares. Forks that cannot be told apart (an estimator that only runs
+  with one dependency strategy) trigger a warning and can be merged with
+  `combine`.
+* `partition_divergence()` splits a domain's spread into a between-question
+  and a within-question part by the law of total variance. It refuses
+  overlapping cells such as "any control" next to "waitlist";
+  `disjoint_cells()` returns the non-overlapping ones.
+* `summarize_effects()` and `m3_mid_consistency()` gain a `measure` argument
+  (default `"paths"`, unchanged output).
 
 # metaMultiverse 0.4.1 (2026-12-01)
 
