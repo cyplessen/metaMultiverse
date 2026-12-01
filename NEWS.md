@@ -44,6 +44,10 @@ returns what it returned in 0.4.1.
   a REML one. The results gain `ma_method_used` and `dependency_used`, which
   state what was run. `ma_method` and `dependency` stay the grid coordinates,
   and no estimate changes.
+* `build_specification_grid()` stopped with "names do not match previous
+  names" when a configuration held two or more indefensible forks. Each
+  indefensible fork is now varied alone in the bias layer, with the other
+  ones left unset in those rows.
 
 ## Plots
 

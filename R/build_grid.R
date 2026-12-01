@@ -136,9 +136,15 @@ build_specification_grid <- function(config, data, strict = TRUE) {
         base <- as.data.frame(ref_spec, stringsAsFactors = FALSE)
         for (nf in n_forks) base[[nf]] <- cells[[nf]][i]
         base <- base[rep(1, length(levels)), , drop = FALSE]
+        # Indefensible forks are varied one at a time. The other ones stay
+        # NA in these rows, which the runner reads as "not applied", the
+        # same state they have in the inference layer. Every block needs
+        # all of these columns so the blocks can be stacked.
+        for (other_xf in setdiff(x_forks, xf)) base[[other_xf]] <- NA_character_
         base[[xf]] <- levels
         base$x_fork <- xf
-        base
+        base[, c(setdiff(names(base), c(x_forks, "x_fork")), x_forks, "x_fork"),
+             drop = FALSE]
       })
       do.call(rbind, per_cell)
     }))
