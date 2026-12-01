@@ -256,34 +256,23 @@ general_multiverse_enhanced <- function(i, data_multiverse, specifications, k_sm
     )
   )
 
-  # Get the wf_mapping if available
+  # The body of this function was left half-written (it referred to an
+  # object `mod` that was never created) and failed on every call. It now
+  # hands the work to general_multiverse(), which does the same filtering and
+  # fitting, and only adds the label mapping that this older API promised.
   wf_mapping <- attr(data_multiverse, "wf_mapping")
 
-  # Your existing logic here...
-  out <- list()
-  dat <- as.data.frame(data_multiverse)
-
-  # Apply "Which" factors dynamically
-  for (wf in names(specifications)[grepl("^wf_", names(specifications))]) {
-    filter_value <- specifications[[wf]][i]
-    if (!grepl("^total_", filter_value)) {
-      dat <- dat[dat[[wf]] == filter_value, ]
-    }
-  }
-
-  # ... rest of your existing logic ...
-
-  # When returning results, you can now include display information
-  out <- data.frame(
-    multiverse_id = specifications$multiverse_id[i],
-    specifications[i, ],
-    b     = as.numeric(mod$b),
-    ci.lb = as.numeric(mod$ci.lb),
-    ci.ub = as.numeric(mod$ci.ub),
-    pval  = as.numeric(mod$pval),
-    k     = nrow(dat),
-    set   = paste(dat$es_id, collapse = ",")
+  out <- general_multiverse(
+    i = i,
+    data_multiverse = data_multiverse,
+    specifications = specifications,
+    k_smallest_ma = k_smallest_ma
   )
+
+  # general_multiverse() returns NULL when too few studies remain
+  if (is.null(out)) {
+    return(NULL)
+  }
 
   # Add display labels as attributes for plotting/reporting
   if (!is.null(wf_mapping)) {
