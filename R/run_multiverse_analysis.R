@@ -16,8 +16,11 @@
 #'       \item \code{b}: Effect size estimate
 #'       \item \code{ci.lb}, \code{ci.ub}: 95\% confidence interval
 #'       \item \code{pval}: P-value (NA for Bayesian methods)
-#'       \item \code{k}: Number of studies
-#'       \item \code{set}: Study IDs included
+#'       \item \code{k}: Number of effect sizes in the subset (kept for
+#'         backward compatibility; identical to \code{n_es})
+#'       \item \code{k_studies}: Number of unique studies in the subset
+#'       \item \code{n_es}: Number of effect sizes in the subset
+#'       \item \code{set}: Effect size IDs included
 #'       \item \code{full_set}: Binary (1 = all studies, 0 = subset)
 #'       \item All which/how factor columns
 #'       \item \code{multiverse_id}: Identifier for separate multiverses
@@ -26,7 +29,10 @@
 #'   \item{multiverse_warnings}{Character vector of warnings/errors}
 #'   \item{n_warnings}{Total warning count}
 #'   \item{n_attempted}{Specifications attempted}
-#'   \item{n_successful}{Successful analyses}
+#'   \item{n_successful}{Specifications that produced an estimate}
+#'   \item{n_no_estimate}{Specifications that ran but produced no usable
+#'     estimate (for example a failed fit). Each one is listed with its reason
+#'     in \code{multiverse_warnings}.}
 #'   \item{n_final}{Unique results after deduplication}
 #'   \item{factor_groups}{Custom grouping definitions}
 #'   \item{specifications}{Original specification grid}
@@ -114,6 +120,12 @@ run_multiverse_analysis <- function(spec_output, verbose = FALSE, progress = TRU
   multiverse_warnings <- character(0)
   n_specs <- nrow(specifications)
 
+  # A result row is only usable if these are all present. The same rule is
+  # applied when a specification is recorded as "no estimate" and when rows
+  # are removed from the results, so the two can never disagree.
+  core_vars <- c("b", "ci.lb", "ci.ub", "k", "set")
+  n_no_estimate <- 0L
+
   if (verbose) {
     cat("[*] Starting multiverse analysis...\n")
     if (!is.null(factor_groups) && length(factor_groups) > 0) {
@@ -132,9 +144,17 @@ run_multiverse_analysis <- function(spec_output, verbose = FALSE, progress = TRU
     spec_i <- specifications[i, , drop = FALSE]
     spec_info <- paste0("[dep=", spec_i$dependency, ", method=", spec_i$ma_method, "]")
 
-    tryCatch({
+    # Estimators report a failed fit with message() and return NA. The last
+    # such message is kept so the reason can be recorded next to the
+    # specification; the message itself is still shown as before.
+    estimator_message <- NULL
+
+    spec_result <- tryCatch({
       withCallingHandlers({
         general_multiverse(i, data, specifications, factor_groups)
+      },
+      message = function(m) {
+        estimator_message <<- trimws(conditionMessage(m))
       },
       warning = function(w) {
         multiverse_warnings <<- c(
@@ -155,6 +175,24 @@ run_multiverse_analysis <- function(spec_output, verbose = FALSE, progress = TRU
       }
       NULL
     })
+
+    # A specification that ran but gave no usable estimate used to disappear
+    # from the results without any record. It is now listed with its reason.
+    if (!is.null(spec_result) &&
+        !all(stats::complete.cases(spec_result[, core_vars, drop = FALSE]))) {
+      n_no_estimate <<- n_no_estimate + 1L
+      reason <- if (is.null(estimator_message)) {
+        "the estimator returned no finite estimate or confidence interval"
+      } else {
+        estimator_message
+      }
+      multiverse_warnings <<- c(
+        multiverse_warnings,
+        paste0("Spec ", i, " ", spec_info, ": no estimate: ", reason)
+      )
+    }
+
+    spec_result
   })
 
   if (progress) close(pb)
@@ -170,6 +208,7 @@ run_multiverse_analysis <- function(spec_output, verbose = FALSE, progress = TRU
         n_warnings = length(multiverse_warnings),
         n_attempted = n_specs,
         n_successful = 0,
+        n_no_estimate = n_no_estimate,
         n_final = 0,
         factor_groups = factor_groups,
         specifications = specifications,
@@ -184,8 +223,13 @@ run_multiverse_analysis <- function(spec_output, verbose = FALSE, progress = TRU
   full_set_val <- paste(data$es_id, collapse = ",")
   final_df$full_set <- as.numeric(final_df$set == full_set_val)
 
-  core_vars <- c("b", "ci.lb", "ci.ub", "k", "set")
   final_df <- final_df[complete.cases(final_df[, core_vars]), ]
+
+  # k_studies and n_es were added in 0.4.1. They are moved to the end so that
+  # every column that existed before keeps its position.
+  new_cols <- intersect(c("k_studies", "n_es"), names(final_df))
+  final_df <- final_df[, c(setdiff(names(final_df), new_cols), new_cols),
+                       drop = FALSE]
 
   dup_key <- c("b", "set", "ma_method", "dependency")
   final_df <- final_df[!duplicated(final_df[, dup_key]), ]
@@ -197,7 +241,8 @@ run_multiverse_analysis <- function(spec_output, verbose = FALSE, progress = TRU
       multiverse_warnings = multiverse_warnings,
       n_warnings = length(multiverse_warnings),
       n_attempted = n_specs,
-      n_successful = length(successes),
+      n_successful = length(successes) - n_no_estimate,
+      n_no_estimate = n_no_estimate,
       n_final = nrow(final_df),
       factor_groups = factor_groups,
       specifications = specifications,
@@ -210,7 +255,9 @@ run_multiverse_analysis <- function(spec_output, verbose = FALSE, progress = TRU
     cat("\n[OK] Multiverse analysis completed!\n")
     cat("   Results:", nrow(final_df), "unique meta-analyses\n")
     cat("   Warnings:", length(multiverse_warnings), "\n")
-    cat("   Success rate:", round(100 * length(successes) / n_specs, 1), "%\n")
+    cat("   No estimate:", n_no_estimate, "specifications\n")
+    cat("   Success rate:",
+        round(100 * (length(successes) - n_no_estimate) / n_specs, 1), "%\n")
     if (length(multiverse_warnings) > 0) {
       cat("\n[i] Access warnings with: result$multiverse_warnings\n")
     }

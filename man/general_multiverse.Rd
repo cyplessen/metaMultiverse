@@ -35,8 +35,10 @@ A data frame containing the results of the specified meta-analysis, including th
   - Effect size estimate (\code{b}),
   - Confidence intervals (\code{ci.lb} and \code{ci.ub}),
   - P-value (\code{pval}),
-  - Number of studies included in the subset (\code{k}),
-  - Set of study IDs included in the analysis (\code{set}),
+  - Number of effect sizes in the subset (\code{k}; the same number is
+    also returned as \code{n_es}),
+  - Set of effect size IDs included in the analysis (\code{set}),
+  - Number of unique studies in the subset (\code{k_studies}),
   - The corresponding specification parameters.
   Returns \code{NULL} if insufficient studies remain after filtering.
 }
