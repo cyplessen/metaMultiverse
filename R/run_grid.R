@@ -139,6 +139,9 @@ run_multiverse_grid <- function(grid, within_study_correlation = 0.6,
                                  rho = within_study_correlation)
       } else if (dependency == "modeled") {
         run_modeled_dependency(dat, ma_method)
+      } else if (dependency == "ignore") {
+        # bias layer only: every effect size treated as independent
+        run_ignore_dependency(dat, ma_method)
       } else {
         stop("unknown dependency: ", dependency)
       }

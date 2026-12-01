@@ -37,8 +37,6 @@ returns what it returned in 0.4.1.
   state what was run. `ma_method` and `dependency` stay the grid coordinates,
   and no estimate changes.
 
----
-
 ## Plots
 
 * `plot_grid_spec_curve()`: one very wide confidence interval (typically a
@@ -57,6 +55,19 @@ returns what it returned in 0.4.1.
   that falls below its estimator's minimum and records it in the attrition
   ledger under `too_few_studies`. In the bias layer the rule follows the
   estimator that actually runs. Without the argument nothing changes.
+
+## Bias layer
+
+* Bias layer: an indefensible analysis fork can now show what happens when
+  the dependency between effect sizes is ignored, with
+  `overrides = list(<level> = list(dependency = "ignore"))` in `fork()`.
+  Every effect size then enters the estimator as if independent. This works
+  for estimators that run on a plain table of effect sizes (for example
+  `fe`, `reml`), not for `three-level` or `rve`. It is in no default,
+  `"ignore"` is refused as a level of the `dependency` fork, and `fork()`
+  warns when such an override sits in a fork that is not ruled indefensible.
+
+---
 
 # metaMultiverse 0.4.1 (2026-12-01)
 
