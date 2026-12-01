@@ -30,6 +30,17 @@
 #' @param min_studies_strict Stricter threshold for the sensitivity rerun
 #'   (default 10). (Alias: \code{min_k_sensitivity}.)
 #' @param min_k,min_k_sensitivity Legacy aliases.
+#' @param min_studies_by_method Optional named numeric vector with a higher
+#'   minimum number of unique studies for single estimators, for example
+#'   \code{c("pet-peese" = 10, "p-uniform" = 10)}. Regression-based bias
+#'   corrections are unstable on few studies, so they can be held to a
+#'   stricter rule than \code{min_studies} without shrinking the rest of the
+#'   multiverse. Names must be registered estimators (see
+#'   \code{\link{list_ma_methods}}); values must be at least
+#'   \code{min_studies}. A specification that falls below its estimator's
+#'   minimum is not run and is recorded in the attrition ledger under
+#'   \code{"too_few_studies"}. Default \code{NULL}: every estimator uses
+#'   \code{min_studies}.
 #' @param fixed_decisions Optional named list of decisions deliberately NOT
 #'   varied (warrant-based fixing): each a list with \code{value} and
 #'   \code{justification}. Rendered as the fixed-decision table in reports so
@@ -52,7 +63,8 @@ domain_config <- function(domain,
                           fixed_decisions = NULL,
                           notes = NULL,
                           min_k = NULL,
-                          min_k_sensitivity = NULL) {
+                          min_k_sensitivity = NULL,
+                          min_studies_by_method = NULL) {
   # legacy aliases
   if (!is.null(min_k)) min_studies <- min_k
   if (!is.null(min_k_sensitivity)) min_studies_strict <- min_k_sensitivity
@@ -109,6 +121,7 @@ domain_config <- function(domain,
   }
   stopifnot(is.numeric(min_studies), min_studies >= 2,
             is.numeric(min_studies_strict), min_studies_strict >= min_studies)
+  validate_min_studies_by_method(min_studies_by_method, min_studies)
 
   if (!is.null(fixed_decisions)) {
     if (!is.list(fixed_decisions) || is.null(names(fixed_decisions))) {
@@ -134,6 +147,7 @@ domain_config <- function(domain,
       flag_reference = flag_reference,
       min_studies = min_studies,
       min_studies_strict = min_studies_strict,
+      min_studies_by_method = min_studies_by_method,
       fixed_decisions = fixed_decisions,
       notes = notes
     ),
@@ -156,7 +170,52 @@ print.mv_domain_config <- function(x, ...) {
   }
   cat("  min_studies: ", x$min_studies, " (strict: ",
       x$min_studies_strict, ")\n", sep = "")
+  if (!is.null(x$min_studies_by_method)) {
+    cat("  min_studies by method: ",
+        paste(names(x$min_studies_by_method), x$min_studies_by_method,
+              sep = " = ", collapse = ", "), "\n", sep = "")
+  }
   invisible(x)
+}
+
+#' Check the per-estimator minimum number of studies
+#'
+#' Stops with a message that says what to change when the argument
+#' \code{min_studies_by_method} of \code{\link{domain_config}} is malformed.
+#'
+#' @param min_studies_by_method \code{NULL} or a named numeric vector.
+#' @param min_studies The general minimum the per-estimator values build on.
+#' @return \code{NULL}, invisibly; called for its checks.
+#' @keywords internal
+validate_min_studies_by_method <- function(min_studies_by_method,
+                                           min_studies) {
+  if (is.null(min_studies_by_method)) {
+    return(invisible(NULL))
+  }
+  method_names <- names(min_studies_by_method)
+  if (!is.numeric(min_studies_by_method) || is.null(method_names) ||
+      any(method_names == "") || anyDuplicated(method_names)) {
+    stop("`min_studies_by_method` must be a numeric vector with one unique ",
+         "estimator name per value, for example c(\"pet-peese\" = 10).",
+         call. = FALSE)
+  }
+  unknown <- setdiff(method_names, list_ma_methods())
+  if (length(unknown) > 0) {
+    stop("`min_studies_by_method` names estimator(s) that are not ",
+         "registered: ", paste(unknown, collapse = ", "),
+         ". Registered: ", paste(list_ma_methods(), collapse = ", "), ".",
+         call. = FALSE)
+  }
+  # A lower value would never bind: min_studies is applied first to every
+  # specification. Refusing it avoids a setting that silently does nothing.
+  too_low <- method_names[is.na(min_studies_by_method) |
+                            min_studies_by_method < min_studies]
+  if (length(too_low) > 0) {
+    stop("`min_studies_by_method` must be at least `min_studies` (",
+         min_studies, ") for: ", paste(too_low, collapse = ", "), ".",
+         call. = FALSE)
+  }
+  invisible(NULL)
 }
 
 #' Apply a config's eligibility filters to the data
