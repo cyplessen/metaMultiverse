@@ -4,13 +4,20 @@
 \alias{plot_grid_spec_curve}
 \title{Specification curve per estimand cell}
 \usage{
-plot_grid_spec_curve(result, color_by = NULL)
+plot_grid_spec_curve(result, color_by = NULL, ci_coverage = 0.95)
 }
 \arguments{
 \item{result}{An \code{mv_grid_result}.}
 
 \item{color_by}{Fork name to color points by (default dependency if
 present).}
+
+\item{ci_coverage}{Share of the confidence limits that the y-axis must
+contain, between 0 and 1 (default 0.95). The axis always contains every
+point estimate. Intervals that reach further are drawn up to the edge of
+the panel and counted in the caption; no specification is removed. Use
+\code{ci_coverage = 1} to show every interval in full, which is what
+versions up to 0.4.1 did.}
 }
 \value{
 A ggplot object.

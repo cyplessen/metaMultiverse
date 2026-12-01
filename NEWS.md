@@ -1,3 +1,15 @@
+# metaMultiverse (development version)
+
+## Plots
+
+* `plot_grid_spec_curve()`: one very wide confidence interval (typically a
+  PET-PEESE fit on few studies) no longer flattens every panel. The y-axis
+  now covers every point estimate and the central 95% of the interval
+  bounds; intervals that reach further are drawn to the edge and the caption
+  says how many were cut. The new argument `ci_coverage` controls this;
+  `ci_coverage = 1` shows every interval in full, as before. Only the axis
+  changes, no specification is dropped and no number changes.
+
 # metaMultiverse 0.4.1 (2026-12-01)
 
 Bug fixes from a code review. No estimate, confidence interval or p-value

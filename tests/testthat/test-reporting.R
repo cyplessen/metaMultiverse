@@ -85,3 +85,47 @@ test_that("two-layer plot and grid spec curve build without error", {
   p2 <- plot_grid_spec_curve(res5)
   expect_s3_class(p2, "ggplot")
 })
+
+
+# --- y-axis of the per-cell specification curve --------------------------------
+
+test_that("one very wide interval does not set the axis of the grid specification curve", {
+  # 20 ordinary intervals of half-width 0.1 and one that reaches down to -3
+  b <- seq(0.2, 0.6, length.out = 21)
+  ci_lb <- b - 0.1
+  ci_ub <- b + 0.1
+  ci_lb[1] <- -3
+
+  limits <- compute_curve_axis_limits(b, ci_lb, ci_ub)
+  # the wide interval is cut: the axis stays far above -3 ...
+  expect_gt(limits[1], -1.7)
+  # ... but every point estimate and the upper limits are inside
+  expect_lte(limits[1], min(b))
+  expect_gte(limits[2], max(ci_ub))
+
+  # ci_coverage = 1 contains every interval, as before
+  full <- compute_curve_axis_limits(b, ci_lb, ci_ub, ci_coverage = 1)
+  expect_lte(full[1], -3)
+  expect_gte(full[2], max(ci_ub))
+
+  # without extreme intervals nothing is cut
+  ordinary <- compute_curve_axis_limits(b, b - 0.1, b + 0.1, ci_coverage = 1)
+  expect_equal(ordinary, c(0.1 - 0.03, 0.7 + 0.03))
+
+  expect_error(compute_curve_axis_limits(b, ci_lb, ci_ub, ci_coverage = 0),
+               "ci_coverage")
+})
+
+test_that("plot_grid_spec_curve() keeps all specifications and says when intervals are cut", {
+  wide <- res5
+  wide$results$ci.lb[1] <- -50 # plant one absurd interval
+  p_cut <- plot_grid_spec_curve(wide)
+  n_inference <- sum(wide$results$layer == "inference")
+  expect_equal(nrow(p_cut$data), n_inference)
+  expect_match(p_cut$labels$caption, "extend beyond the axis")
+  expect_gt(p_cut$coordinates$limits$y[1], -50)
+
+  p_full <- plot_grid_spec_curve(wide, ci_coverage = 1)
+  expect_null(p_full$labels$caption)
+  expect_lte(p_full$coordinates$limits$y[1], -50)
+})
