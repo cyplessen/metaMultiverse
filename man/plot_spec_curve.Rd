@@ -11,6 +11,7 @@ plot_spec_curve(
   colorblind_friendly = TRUE,
   interactive = TRUE,
   factors = NULL,
+  multiverse = NULL,
   ...
 )
 }
@@ -21,9 +22,11 @@ from \code{\link{run_pre_post_multiverse}}, or a data frame of results
 with columns \code{b}, \code{ci.lb}, \code{ci.ub}, \code{pval}, \code{k}
 and one column per factor (see \code{factors})}
 
-\item{ylim_lower}{Lower limit for effect size axis. Default: NULL (auto-calculated as min CI * 1.1)}
+\item{ylim_lower}{Lower limit for effect size axis. Default: NULL (the
+lowest confidence limit, minus 5\% of the plotted range)}
 
-\item{ylim_upper}{Upper limit for effect size axis. Default: NULL (auto-calculated as max CI * 1.1)}
+\item{ylim_upper}{Upper limit for effect size axis. Default: NULL (the
+highest confidence limit, plus 5\% of the plotted range)}
 
 \item{colorblind_friendly}{Logical. Use colorblind-friendly palette. Default: TRUE}
 
@@ -37,6 +40,12 @@ Names, where present, are used as the display labels
 \code{dependency} columns for a \code{multiverse_result} or a data
 frame, and the \code{factors} element of a \code{pre_post_multiverse}.}
 
+\item{multiverse}{Optional character vector of \code{multiverse_id} values
+to draw. Non-equivalent (type N) factors create separate multiverses that
+answer different questions; name one here to draw its curve on its own.
+Default: \code{NULL}, which draws all results in one curve and warns if
+they come from more than one multiverse.}
+
 \item{...}{Additional arguments (currently unused)}
 }
 \value{
@@ -45,7 +54,7 @@ A plotly object if interactive = TRUE, otherwise a ggplot2 object
 \description{
 Creates a two-panel visualization showing effect sizes with confidence intervals (top)
 and the corresponding specification choices (bottom). Effects are sorted by magnitude
-and colored by the number of studies included.
+and colored by \code{k}, the number of effect sizes included.
 }
 \details{
 The specification curve consists of two aligned panels:
@@ -54,7 +63,7 @@ The specification curve consists of two aligned panels:
 \itemize{
   \item Effect sizes ordered by magnitude
   \item 95\% confidence intervals
-  \item Color coding by number of included studies
+  \item Color coding by number of included effect sizes
   \item Horizontal reference line at zero
 }
 
@@ -62,7 +71,7 @@ The specification curve consists of two aligned panels:
 \itemize{
   \item Which factors (study inclusion criteria)
   \item How factors (analytical choices)
-  \item Tiles colored by number of studies
+  \item Tiles colored by number of effect sizes
   \item "Combined" indicates all levels included
 }
 

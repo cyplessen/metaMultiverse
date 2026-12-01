@@ -31,7 +31,9 @@ compute_density_colors <- function(data, x, y, colorblind_friendly = TRUE) {
 #' @param data Data frame containing the input data.
 #' @param x Character. Name of the x-variable column for the effect size
 #' @param y Character. Name of the y-variable column for the pvalue.
-#' @param k_col Character. Name of the column containing the number of studies (default: "k").
+#' @param k_col Character. Name of the column with the count shown in the
+#'   tooltip. \code{"k"} (the default) is labelled as effect sizes, any other
+#'   column as studies.
 #' @param set_col Character. Name of the column containing the study set IDs (default: "set").
 #'   Omitted from the tooltip when the column is absent.
 #' @param factors Character vector of factor columns whose values are appended
@@ -50,7 +52,9 @@ generate_tooltip_voe <- function(data, x, y, k_col = "k", set_col = "set",
   tooltip <- paste0(
     "<b>Effect Size (d):</b> ", round(data[[x]], 3), "<br>",  # This will always show "Effect Size (d)"
     "<b>P-value:</b> ", scales::scientific(data[[y]], digits = 8), "<br>",
-    "<b>Number of Studies:</b> ", data[[k_col]]
+    # Only call the count "studies" when it is one; plain `k` counts effect sizes
+    if (identical(k_col, "k")) "<b>Number of Effect Sizes:</b> " else "<b>Number of Studies:</b> ",
+    data[[k_col]]
   )
   if (set_col %in% names(data)) {
     tooltip <- paste0(tooltip, "<br><b>Study Set:</b> ",

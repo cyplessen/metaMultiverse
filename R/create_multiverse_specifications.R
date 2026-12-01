@@ -88,6 +88,16 @@ create_multiverse_specifications <- function(factor_setup,
     ma_methods <- list_ma_methods()
     message("Using all available meta-analytic methods: ",
             paste(ma_methods, collapse = ", "))
+    # The default set is left as it is so existing analyses keep the same
+    # grid. "bayesmeta" is by far the slowest method, so say so up front
+    # instead of letting a first run take many minutes without explanation.
+    if ("bayesmeta" %in% ma_methods) {
+      message("Note: 'bayesmeta' is included and is slow (it can take ",
+              "several seconds per specification). To leave it out, name ",
+              "the methods in `ma_methods`, or set ",
+              "options(metaMultiverse.skip_slow = TRUE) before loading the ",
+              "package.")
+    }
   }
 
   # Validate methods

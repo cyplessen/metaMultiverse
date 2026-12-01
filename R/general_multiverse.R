@@ -21,8 +21,10 @@
 #'   - Effect size estimate (\code{b}),
 #'   - Confidence intervals (\code{ci.lb} and \code{ci.ub}),
 #'   - P-value (\code{pval}),
-#'   - Number of studies included in the subset (\code{k}),
-#'   - Set of study IDs included in the analysis (\code{set}),
+#'   - Number of effect sizes in the subset (\code{k}; the same number is
+#'     also returned as \code{n_es}),
+#'   - Set of effect size IDs included in the analysis (\code{set}),
+#'   - Number of unique studies in the subset (\code{k_studies}),
 #'   - The corresponding specification parameters.
 #'   Returns \code{NULL} if insufficient studies remain after filtering.
 #'
@@ -143,16 +145,27 @@ general_multiverse <- function(i, data_multiverse, specifications, factor_groups
     mod <- run_modeled_dependency(dat, ma_method)
   }
 
-  # Return results (unchanged from original)
+  # The specification row already carries multiverse_id. Passing it a second
+  # time made data.frame() add a duplicated "multiverse_id.1" column, so it is
+  # taken out of the row here and kept once, in first position.
+  spec_row <- specifications[i, setdiff(names(specifications), "multiverse_id"),
+                             drop = FALSE]
+
+  # `k` has always been the number of effect sizes in the subset (before
+  # dependency handling), although it was read as "number of studies". It is
+  # kept unchanged so existing scripts give the same output; `k_studies` and
+  # `n_es` state the two counts explicitly.
   out <- data.frame(
     multiverse_id = specifications$multiverse_id[i],
-    specifications[i, ],
+    spec_row,
     b     = as.numeric(mod$b),
     ci.lb = as.numeric(mod$ci.lb),
     ci.ub = as.numeric(mod$ci.ub),
     pval  = as.numeric(mod$pval),
     k     = nrow(dat),
-    set
+    set,
+    k_studies = length(unique(dat$study)),
+    n_es      = nrow(dat)
   )
 
   return(out)

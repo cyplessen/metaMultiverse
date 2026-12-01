@@ -186,8 +186,14 @@ fit_pet.peese <- function(data) safe_call({
 fit_pet.peese_corrected <- function(data) safe_call({
   out <- fit_pet.peese(data)
   if (!is.na(out$b) && out$b < 0) {
+    # Record the uncorrected value. The interval and p-value below are still
+    # those of the uncorrected estimate (kept for transparency), so after the
+    # correction the estimate of 0 can lie outside its own interval. The note
+    # makes that visible to anyone reading a single result.
+    out$notes <- paste0("estimate truncated to 0 (uncorrected b = ",
+                        signif(out$b, 4),
+                        "); ci and p-value are from the uncorrected estimate")
     out$b <- 0
-    # Note: CI and p-value remain from original analysis for transparency
   }
   attr(out, "method") <- paste(attr(out, "method"), "(corrected)")
   out
@@ -519,6 +525,13 @@ fit_three_level <- function(data) safe_call({
 #' and Behavioral Statistics, 40(6), 604-634. https://doi.org/10.3102/1076998615606099
 #' @keywords internal
 fit_rve <- function(data) safe_call({
+  # clubSandwich is a suggested package. Without this check the fit failed
+  # deep inside metafor::robust() with an error that did not name the cause.
+  if (!requireNamespace("clubSandwich", quietly = TRUE)) {
+    stop("ma_method \"rve\" needs the package 'clubSandwich'. ",
+         "Install it with install.packages(\"clubSandwich\").",
+         call. = FALSE)
+  }
   mod <- metafor::rma.mv(data = data, yi = yi, V = vi,
                          random = ~ 1 | study/es_id,
                          method = "REML",

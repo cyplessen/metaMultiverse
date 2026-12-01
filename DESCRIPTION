@@ -1,8 +1,8 @@
 Package: metaMultiverse
 Type: Package
 Title: Multiverse Meta-Analysis Toolkit
-Version: 0.4.0
-Date: 2026-09-18
+Version: 0.4.1
+Date: 2026-12-01
 Authors@R: person(given = c("Constantin", "Yves"),
                   family = "Plessen",
                   email = "constantin.plessen@uni-graz.at",
@@ -53,6 +53,7 @@ Suggests:
     kableExtra,
     markdown,
     shiny,
+    shinydashboard,
     DT,
     jsonlite
 Config/testthat/edition: 3

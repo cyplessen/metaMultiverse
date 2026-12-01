@@ -23,8 +23,11 @@ Object of class \code{multiverse_result} containing:
       \item \code{b}: Effect size estimate
       \item \code{ci.lb}, \code{ci.ub}: 95\% confidence interval
       \item \code{pval}: P-value (NA for Bayesian methods)
-      \item \code{k}: Number of studies
-      \item \code{set}: Study IDs included
+      \item \code{k}: Number of effect sizes in the subset (kept for
+        backward compatibility; identical to \code{n_es})
+      \item \code{k_studies}: Number of unique studies in the subset
+      \item \code{n_es}: Number of effect sizes in the subset
+      \item \code{set}: Effect size IDs included
       \item \code{full_set}: Binary (1 = all studies, 0 = subset)
       \item All which/how factor columns
       \item \code{multiverse_id}: Identifier for separate multiverses
@@ -33,7 +36,10 @@ Object of class \code{multiverse_result} containing:
   \item{multiverse_warnings}{Character vector of warnings/errors}
   \item{n_warnings}{Total warning count}
   \item{n_attempted}{Specifications attempted}
-  \item{n_successful}{Successful analyses}
+  \item{n_successful}{Specifications that produced an estimate}
+  \item{n_no_estimate}{Specifications that ran but produced no usable
+    estimate (for example a failed fit). Each one is listed with its reason
+    in \code{multiverse_warnings}.}
   \item{n_final}{Unique results after deduplication}
   \item{factor_groups}{Custom grouping definitions}
   \item{specifications}{Original specification grid}

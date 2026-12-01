@@ -35,7 +35,9 @@ and \code{multiverse_id} where available)}
 
 \item{colorblind_friendly}{Logical. Use colorblind-friendly palette. Default: TRUE}
 
-\item{cutoff}{Minimum number of studies required for inclusion. Default: 5}
+\item{cutoff}{Minimum number of studies required for inclusion. Default: 5.
+Applied to the \code{k_studies} column when the results have one, and
+otherwise to \code{k} (which counts effect sizes, not studies).}
 
 \item{x_breaks}{Numeric vector of x-axis break points. Default: NULL (auto-generated)}
 
