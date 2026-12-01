@@ -274,6 +274,11 @@ export_prereg_config <- function(configs, file,
                        cfg$min_studies),
                sprintf("- strict sensitivity threshold (min_studies_strict): %d",
                        cfg$min_studies_strict),
+               if (!is.null(cfg$min_studies_by_method)) {
+                 sprintf("- minimum studies for %s: %s",
+                         names(cfg$min_studies_by_method),
+                         cfg$min_studies_by_method)
+               },
                if (!is.null(cfg$flag_reference)) {
                  sprintf("- plausibility flag reference: %s",
                          cfg$flag_reference)

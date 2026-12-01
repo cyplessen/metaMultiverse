@@ -1,3 +1,14 @@
+# metaMultiverse (development version)
+
+## New
+
+* `domain_config()` gains `min_studies_by_method`, an optional named vector
+  with a higher minimum number of studies for single estimators, for example
+  `c("pet-peese" = 10)`. `run_multiverse_grid()` does not run a specification
+  that falls below its estimator's minimum and records it in the attrition
+  ledger under `too_few_studies`. In the bias layer the rule follows the
+  estimator that actually runs. Without the argument nothing changes.
+
 # metaMultiverse 0.4.1 (2026-12-01)
 
 Bug fixes from a code review. No estimate, confidence interval or p-value
