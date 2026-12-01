@@ -1,4 +1,4 @@
-# metaMultiverse 0.4.1 (unreleased)
+# metaMultiverse 0.4.1 (2026-12-01)
 
 Bug fixes from a code review. No estimate, confidence interval or p-value
 changes: the results of the classic pipeline (753 specifications on
@@ -39,6 +39,14 @@ after and are identical.
 * `pet-peese-corrected`: when a negative estimate is set to 0, the result
   carries a note with the uncorrected value. The interval and p-value are
   still those of the uncorrected estimate, as before.
+
+## Infrastructure
+
+* `shinydashboard` is declared in `Suggests`; the Shiny app in `inst/shiny`
+  loads it but the package did not list it.
+* A full MIT license text is in `LICENSE.md`, so that GitHub and JOSS detect
+  the license. The two-line `LICENSE` file that `R CMD check` expects stays.
+* `CITATION.cff` carries the Zenodo DOI that `inst/CITATION` already had.
 
 ## Not reproduced
 
