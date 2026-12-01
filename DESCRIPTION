@@ -36,6 +36,7 @@ Imports:
     dplyr,
     ggplot2,
     glue,
+    parallel,
     plotly,
     puniform,
     rlang,
