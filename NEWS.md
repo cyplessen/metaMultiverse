@@ -27,6 +27,14 @@ returns what it returned in 0.4.1.
   `disjoint_cells()` returns the non-overlapping ones.
 * `summarize_effects()` and `m3_mid_consistency()` gain a `measure` argument
   (default `"paths"`, unchanged output).
+* Study-level bootstrap. `bootstrap_multiverse()` draws studies with
+  replacement, rebuilds the grid and reruns every specification, so the
+  dependence between specifications that share studies is kept.
+  `boot_interval()` gives an interval and a bias-corrected value for any
+  summary of a result (a share, a spread, a between-question split), and
+  `boot_specification_sd()` gives the headline number: the spread of
+  estimates within a cell after removing what sampling noise alone would
+  produce. The base package `parallel` is now imported for `cores > 1`.
 * `disjoint_cells()` now keeps a pooled cell when no more specific cell
   exists inside it (for example care-as-usual with any intervention, when no
   single intervention has enough care-as-usual trials). Before, every cell on
