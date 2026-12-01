@@ -4,13 +4,25 @@
 \alias{summarize_effects}
 \title{Per-cell effect summaries with the estimand pooling guard}
 \usage{
-summarize_effects(result, cells = NULL)
+summarize_effects(
+  result,
+  cells = NULL,
+  measure = c("paths", "declared", "options")
+)
 }
 \arguments{
 \item{result}{An \code{mv_grid_result}.}
 
 \item{cells}{Optional character vector of cell ids to summarize (default
 all, each separately).}
+
+\item{measure}{Weighting of the specifications within a cell, see
+\code{\link{spec_weights}}. The default \code{"paths"} counts every
+surviving specification once and returns exactly the unweighted
+summaries of earlier versions. With \code{"declared"} or
+\code{"options"} the median and quantiles are weighted (inverse of the
+weighted distribution function), \code{sign_consistency} is a weighted
+share, and a \code{measure} column is appended.}
 }
 \value{
 Data frame of per-cell summaries (inference layer only).
