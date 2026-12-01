@@ -27,6 +27,14 @@ returns what it returned in 0.4.1.
   `disjoint_cells()` returns the non-overlapping ones.
 * `summarize_effects()` and `m3_mid_consistency()` gain a `measure` argument
   (default `"paths"`, unchanged output).
+* `disjoint_cells()` now keeps a pooled cell when no more specific cell
+  exists inside it (for example care-as-usual with any intervention, when no
+  single intervention has enough care-as-usual trials). Before, every cell on
+  a pooled level was dropped, which left some domains with one cell.
+* `attribute_variance()`: the warning about entangled forks names the tied
+  options and their number of specifications, and the result carries a
+  `complete_crossing` attribute. The documentation explains why first-order
+  shares can exceed 100% in an incomplete crossing.
 
 # metaMultiverse 0.4.1 (2026-12-01)
 
