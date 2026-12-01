@@ -4,7 +4,12 @@
 \alias{m3_mid_consistency}
 \title{M3 -- Clinically anchored consistency (MID exceedance)}
 \usage{
-m3_mid_consistency(result, cell, mid = 0.24)
+m3_mid_consistency(
+  result,
+  cell,
+  mid = 0.24,
+  measure = c("paths", "declared", "options")
+)
 }
 \arguments{
 \item{result}{An \code{mv_grid_result}.}
@@ -16,6 +21,10 @@ default of 0.24 is the threshold for a clinically relevant effect in
 depression psychotherapy (Cuijpers et al., 2014,
 \doi{10.1002/da.22249}); it is domain-specific, so set it for your
 outcome.}
+
+\item{measure}{Weighting of the specifications, see
+\code{\link{spec_weights}}. The default \code{"paths"} counts every
+surviving specification once (the behaviour of earlier versions).}
 }
 \value{
 One-row data frame: mid, prop_above_mid, n_specs.

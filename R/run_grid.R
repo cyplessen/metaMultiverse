@@ -17,8 +17,13 @@
 #' @param rho Legacy alias for \code{within_study_correlation}.
 #' @return An object of class \code{"mv_grid_result"}: list with
 #'   \code{results} (data frame: spec columns + b, ci.lb, ci.ub, pval, se,
-#'   tau2, i2, k, converged, method_label), \code{attrition} (ledger),
-#'   \code{grid}, and \code{data}.
+#'   tau2, i2, k, converged, method_label, ma_method_used, dependency_used),
+#'   \code{attrition} (ledger), \code{grid}, and \code{data}. The spec
+#'   columns \code{ma_method} and \code{dependency} are the coordinates of
+#'   the specification in the grid; \code{ma_method_used} and
+#'   \code{dependency_used} are the estimator and dependency strategy that
+#'   were run. The two differ where a fork's \code{overrides} replace the
+#'   engine settings, as in bias-layer rows.
 #' @export
 run_multiverse_grid <- function(grid, within_study_correlation = 0.6,
                                 progress = TRUE, rho = NULL) {
@@ -151,6 +156,13 @@ run_multiverse_grid <- function(grid, within_study_correlation = 0.6,
         n_es = nrow(dat),
         converged = fit$convergence,
         method_label = attr(fit, "method", exact = TRUE) %||% ma_method,
+        # The spec columns `ma_method` and `dependency` are grid coordinates.
+        # When a fork overrides the engine (for example an indefensible
+        # fixed-effect level that sets ma_method = "fe"), the coordinate
+        # stays at the reference level, so the row looked as if "reml" had
+        # been run. These two columns state what was actually run.
+        ma_method_used = ma_method,
+        dependency_used = dependency,
         stringsAsFactors = FALSE
       )
     )
@@ -326,15 +338,27 @@ audit_universes <- function(result, i2_high = 50) {
 #' @param result An \code{mv_grid_result}.
 #' @param cells Optional character vector of cell ids to summarize (default
 #'   all, each separately).
+#' @param measure Weighting of the specifications within a cell, see
+#'   \code{\link{spec_weights}}. The default \code{"paths"} counts every
+#'   surviving specification once and returns exactly the unweighted
+#'   summaries of earlier versions. With \code{"declared"} or
+#'   \code{"options"} the median and quantiles are weighted (inverse of the
+#'   weighted distribution function), \code{sign_consistency} is a weighted
+#'   share, and a \code{measure} column is appended.
 #' @return Data frame of per-cell summaries (inference layer only).
 #' @export
-summarize_effects <- function(result, cells = NULL) {
+summarize_effects <- function(result, cells = NULL,
+                              measure = c("paths", "declared", "options")) {
   stopifnot(inherits(result, "mv_grid_result"))
+  measure <- match.arg(measure)
   df <- result$results
   df <- df[df$layer == "inference", , drop = FALSE]
   if (!is.null(cells)) df <- df[df$cell_id %in% cells, , drop = FALSE]
   if (nrow(df) == 0) stop("No inference-layer results to summarize.",
                           call. = FALSE)
+  if (measure != "paths") {
+    return(summarize_effects_weighted(result, cells, measure))
+  }
   out <- do.call(rbind, lapply(split(df, df$cell_id), function(d) {
     data.frame(
       cell_id = d$cell_id[1],
@@ -344,6 +368,28 @@ summarize_effects <- function(result, cells = NULL) {
       q90 = stats::quantile(d$b, 0.9, names = FALSE),
       min_b = min(d$b), max_b = max(d$b),
       sign_consistency = max(mean(d$b > 0), mean(d$b < 0)),
+      stringsAsFactors = FALSE
+    )
+  }))
+  rownames(out) <- NULL
+  out
+}
+
+# Weighted counterpart of summarize_effects(); kept separate so the
+# unweighted default path stays byte-for-byte what it was.
+summarize_effects_weighted <- function(result, cells, measure) {
+  df <- spec_weights(result, measure = measure, cell = cells)
+  out <- do.call(rbind, lapply(split(df, df$cell_id), function(d) {
+    data.frame(
+      cell_id = d$cell_id[1],
+      n_specs = nrow(d),
+      median_b = weighted_quantile(d$b, d$weight, 0.5),
+      q10 = weighted_quantile(d$b, d$weight, 0.1),
+      q90 = weighted_quantile(d$b, d$weight, 0.9),
+      min_b = min(d$b), max_b = max(d$b),
+      sign_consistency = max(sum(d$weight[d$b > 0]),
+                             sum(d$weight[d$b < 0])),
+      measure = measure,
       stringsAsFactors = FALSE
     )
   }))

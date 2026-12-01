@@ -1,14 +1,32 @@
 # metaMultiverse (development version)
 
-## Plots
+Summaries under a declared measure, and an exact variance attribution. All
+defaults are unchanged: without the new arguments every existing function
+returns what it returned in 0.4.1.
 
-* `plot_grid_spec_curve()`: one very wide confidence interval (typically a
-  PET-PEESE fit on few studies) no longer flattens every panel. The y-axis
-  now covers every point estimate and the central 95% of the interval
-  bounds; intervals that reach further are drawn to the edge and the caption
-  says how many were cut. The new argument `ci_coverage` controls this;
-  `ci_coverage = 1` shows every interval in full, as before. Only the axis
-  changes, no specification is dropped and no number changes.
+## New Features
+
+* Declared measure. `fork()` gains `weights` (a weight per level) and
+  `groups` (levels that share one option's mass, so adding a near-duplicate
+  level inside a group does not shift the summaries). `spec_weights()` turns
+  these into one weight per specification within each estimand cell, with
+  three measures: `"declared"`, `"options"` (uniform over options) and
+  `"paths"` (every surviving specification counts once, the previous
+  behaviour). Where a combination of options does not exist, its mass goes to
+  the surviving sibling options, and the drift from the declared weights is
+  reported.
+* `attribute_variance()` splits the spread of estimates within an estimand
+  cell among forks exactly, without a model: first-order and total effects
+  and Shapley effects that add up to the total variance, in effect-size units
+  and as shares. Forks that cannot be told apart (an estimator that only runs
+  with one dependency strategy) trigger a warning and can be merged with
+  `combine`.
+* `partition_divergence()` splits a domain's spread into a between-question
+  and a within-question part by the law of total variance. It refuses
+  overlapping cells such as "any control" next to "waitlist";
+  `disjoint_cells()` returns the non-overlapping ones.
+* `summarize_effects()` and `m3_mid_consistency()` gain a `measure` argument
+  (default `"paths"`, unchanged output).
 
 # metaMultiverse 0.4.1 (2026-12-01)
 

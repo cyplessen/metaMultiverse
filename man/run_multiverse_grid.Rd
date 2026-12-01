@@ -25,8 +25,13 @@ from the same study, used by the aggregate dependency strategy
 \value{
 An object of class \code{"mv_grid_result"}: list with
   \code{results} (data frame: spec columns + b, ci.lb, ci.ub, pval, se,
-  tau2, i2, k, converged, method_label), \code{attrition} (ledger),
-  \code{grid}, and \code{data}.
+  tau2, i2, k, converged, method_label, ma_method_used, dependency_used),
+  \code{attrition} (ledger), \code{grid}, and \code{data}. The spec
+  columns \code{ma_method} and \code{dependency} are the coordinates of
+  the specification in the grid; \code{ma_method_used} and
+  \code{dependency_used} are the estimator and dependency strategy that
+  were run. The two differ where a fork's \code{overrides} replace the
+  engine settings, as in bias-layer rows.
 }
 \description{
 Executes the inference and bias layers of an \code{mv_spec_grid}. Every

@@ -174,3 +174,35 @@ test_that("rho is exposed and changes aggregate-based results", {
   # with clustered effect sizes, rho must move at least the SEs
   expect_true(any(abs(merged$se.x - merged$se.y) > 1e-8))
 })
+
+
+test_that("results state the estimator that was run when a fork overrides it", {
+  bias_rows <- res2$results[res2$results$layer == "bias", ]
+  fe_rows <- bias_rows[bias_rows$model_type == "fixed_effect", ]
+  ref_rows <- bias_rows[bias_rows$model_type == "random_effects", ]
+  expect_gt(nrow(fe_rows), 0)
+
+  # the grid coordinate stays at the reference level ...
+  expect_true(all(fe_rows$ma_method == "reml"))
+  # ... and the new column says that fixed effect was run
+  expect_true(all(fe_rows$ma_method_used == "fe"))
+  expect_true(all(ref_rows$ma_method_used == "reml"))
+
+  # without an override, coordinate and engine setting are the same
+  inference_rows <- res2$results[res2$results$layer == "inference", ]
+  expect_identical(inference_rows$ma_method_used, inference_rows$ma_method)
+  expect_identical(inference_rows$dependency_used, inference_rows$dependency)
+
+  # known truth: a fixed-effect row reproduces metafor on the same subset
+  one_fe <- fe_rows[1, ]
+  subset_data <- sim2
+  if (one_fe$comparator != "all_controls") {
+    subset_data <- subset_data[subset_data$comparator == one_fe$comparator, ]
+  }
+  aggregated <- metafor::aggregate.escalc(
+    metafor::escalc(yi = yi, vi = vi, data = subset_data),
+    cluster = study, struct = "CS", rho = 0.6
+  )
+  by_hand <- metafor::rma(yi = aggregated$yi, vi = aggregated$vi, method = "FE")
+  expect_equal(one_fe$b, as.numeric(by_hand$b), tolerance = 1e-10)
+})
