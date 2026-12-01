@@ -76,6 +76,20 @@
 #'   Used chiefly by indefensible forks in the bias layer (e.g. a
 #'   fixed-effect level overriding \code{ma_method = "fe"}).
 #' @param tolerance Deprecated alias for \code{equivalence_margin}.
+#' @param weights Optional named numeric vector giving the declared weight of
+#'   each level (names = level labels, values positive). This is the fork's
+#'   part of the declared measure over specifications used by
+#'   \code{\link{spec_weights}}: summaries are then weighted by these
+#'   declared weights rather than by how many specification paths happen to
+#'   exist. Default \code{NULL} means uniform over levels (or over
+#'   \code{groups}, if given).
+#' @param groups Optional named list mapping a group label to the level
+#'   labels it contains, e.g. \code{list(uncorrected = c("reml", "rve"),
+#'   bias_adjusted = c("p-uniform", "waap"))}. Groups share the mass
+#'   equally and split it equally among their levels, so adding a
+#'   near-duplicate level inside a group does not shift the summaries.
+#'   Levels not named in any group form a group of their own. Ignored for
+#'   weighting when \code{weights} is given.
 #'
 #' @return An object of class \code{"mv_fork"}.
 #' @export
@@ -91,7 +105,9 @@ fork <- function(name,
                  estimand_field = NULL,
                  equivalence_margin = NULL,
                  overrides = NULL,
-                 tolerance = NULL) {
+                 tolerance = NULL,
+                 weights = NULL,
+                 groups = NULL) {
 
   type <- normalize_fork_type(type, context = paste0("fork \"", name, "\""))
   decision <- normalize_decision(decision,
@@ -180,6 +196,9 @@ fork <- function(name,
     }
   }
 
+  weights <- validate_fork_weights(weights, levels, name)
+  groups <- validate_fork_groups(groups, levels, name)
+
   structure(
     list(
       name = name,
@@ -193,10 +212,62 @@ fork <- function(name,
       estimand_field = estimand_field,
       equivalence_margin = equivalence_margin,
       overrides = overrides,
-      justification = justification
+      justification = justification,
+      weights = weights,
+      groups = groups
     ),
     class = "mv_fork"
   )
+}
+
+# Declared weights must be checkable by a reader: named, positive, and (when
+# the levels are known up front) naming real levels. Adaptive forks only know
+# their levels at validation time, so the name check is repeated in
+# spec_weights().
+validate_fork_weights <- function(weights, levels, fork_name) {
+  if (is.null(weights)) return(NULL)
+  if (!is.numeric(weights) || is.null(names(weights)) ||
+      any(!nzchar(names(weights))) || anyDuplicated(names(weights))) {
+    stop("fork \"", fork_name, "\": `weights` must be a numeric vector ",
+         "with unique level labels as names.", call. = FALSE)
+  }
+  if (any(!is.finite(weights)) || any(weights <= 0)) {
+    stop("fork \"", fork_name, "\": `weights` must be positive and finite ",
+         "(to exclude a level, remove it from the fork).", call. = FALSE)
+  }
+  if (!is.null(levels)) {
+    unknown <- setdiff(names(weights), names(levels))
+    missing_levels <- setdiff(names(levels), names(weights))
+    if (length(unknown) > 0 || length(missing_levels) > 0) {
+      stop("fork \"", fork_name, "\": `weights` must name every level ",
+           "exactly once (unknown: ", paste(unknown, collapse = ", "),
+           "; missing: ", paste(missing_levels, collapse = ", "), ").",
+           call. = FALSE)
+    }
+  }
+  weights
+}
+
+validate_fork_groups <- function(groups, levels, fork_name) {
+  if (is.null(groups)) return(NULL)
+  if (!is.list(groups) || is.null(names(groups)) ||
+      any(!nzchar(names(groups))) || anyDuplicated(names(groups))) {
+    stop("fork \"", fork_name, "\": `groups` must be a named list ",
+         "(group label -> level labels).", call. = FALSE)
+  }
+  members <- unlist(groups, use.names = FALSE)
+  if (!is.character(members) || anyDuplicated(members)) {
+    stop("fork \"", fork_name, "\": each level may appear in at most one ",
+         "group.", call. = FALSE)
+  }
+  if (!is.null(levels)) {
+    unknown <- setdiff(members, names(levels))
+    if (length(unknown) > 0) {
+      stop("fork \"", fork_name, "\": groups refer to unknown level(s): ",
+           paste(unknown, collapse = ", "), call. = FALSE)
+    }
+  }
+  groups
 }
 
 validate_justification <- function(justification, fork_name) {
