@@ -17,7 +17,9 @@ fork(
   estimand_field = NULL,
   equivalence_margin = NULL,
   overrides = NULL,
-  tolerance = NULL
+  tolerance = NULL,
+  weights = NULL,
+  groups = NULL
 )
 }
 \arguments{
@@ -72,6 +74,22 @@ Used chiefly by indefensible forks in the bias layer (e.g. a
 fixed-effect level overriding \code{ma_method = "fe"}).}
 
 \item{tolerance}{Deprecated alias for \code{equivalence_margin}.}
+
+\item{weights}{Optional named numeric vector giving the declared weight of
+each level (names = level labels, values positive). This is the fork's
+part of the declared measure over specifications used by
+\code{\link{spec_weights}}: summaries are then weighted by these
+declared weights rather than by how many specification paths happen to
+exist. Default \code{NULL} means uniform over levels (or over
+\code{groups}, if given).}
+
+\item{groups}{Optional named list mapping a group label to the level
+labels it contains, e.g. \code{list(uncorrected = c("reml", "rve"),
+bias_adjusted = c("p-uniform", "waap"))}. Groups share the mass
+equally and split it equally among their levels, so adding a
+near-duplicate level inside a group does not shift the summaries.
+Levels not named in any group form a group of their own. Ignored for
+weighting when \code{weights} is given.}
 }
 \value{
 An object of class \code{"mv_fork"}.

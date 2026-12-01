@@ -28,6 +28,13 @@ varying_forks_in <- function(result, df) {
 #' else is in the grid; computed only over forks that actually vary within
 #' the cell, and only over specifications where the fork is observed.
 #'
+#' Note: \code{sigma_g} is the sample SD (divisor k - 1) of unweighted
+#' option means, which overstates the spread for forks with few options
+#' (by a factor of 1.41 for two options). \code{sd_first} from
+#' \code{\link{attribute_variance}} is the same quantity under a declared
+#' measure with the population divisor; M1 is kept unchanged so earlier
+#' results stay reproducible.
+#'
 #' @param result An \code{mv_grid_result}.
 #' @param cell Estimand cell id.
 #' @return Data frame: fork, n_options, sigma_g, n_specs.
@@ -93,11 +100,22 @@ m2_spec_i2 <- function(result, cell) {
 #'   depression psychotherapy (Cuijpers et al., 2014,
 #'   \doi{10.1002/da.22249}); it is domain-specific, so set it for your
 #'   outcome.
+#' @param measure Weighting of the specifications, see
+#'   \code{\link{spec_weights}}. The default \code{"paths"} counts every
+#'   surviving specification once (the behaviour of earlier versions).
 #' @return One-row data frame: mid, prop_above_mid, n_specs.
 #' @export
-m3_mid_consistency <- function(result, cell, mid = 0.24) {
+m3_mid_consistency <- function(result, cell, mid = 0.24,
+                               measure = c("paths", "declared", "options")) {
+  measure <- match.arg(measure)
   df <- cell_slice(result, cell)
-  data.frame(mid = mid, prop_above_mid = mean(df$b > mid),
+  if (measure == "paths") {
+    prop <- mean(df$b > mid)
+  } else {
+    weighted <- spec_weights(result, measure = measure, cell = cell)
+    prop <- sum(weighted$weight[weighted$b > mid])
+  }
+  data.frame(mid = mid, prop_above_mid = prop,
              n_specs = nrow(df), stringsAsFactors = FALSE)
 }
 
