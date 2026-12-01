@@ -28,7 +28,28 @@ returns what it returned in 0.4.1.
 * `summarize_effects()` and `m3_mid_consistency()` gain a `measure` argument
   (default `"paths"`, unchanged output).
 
-## New
+## Bug Fixes
+
+* `run_multiverse_grid()`: rows whose fork level overrides the estimator (for
+  example a bias-layer `fixed_effect` level with `ma_method = "fe"`) showed
+  the reference method in `ma_method`, so a fixed-effect estimate looked like
+  a REML one. The results gain `ma_method_used` and `dependency_used`, which
+  state what was run. `ma_method` and `dependency` stay the grid coordinates,
+  and no estimate changes.
+
+---
+
+## Plots
+
+* `plot_grid_spec_curve()`: one very wide confidence interval (typically a
+  PET-PEESE fit on few studies) no longer flattens every panel. The y-axis
+  now covers every point estimate and the central 95% of the interval
+  bounds; intervals that reach further are drawn to the edge and the caption
+  says how many were cut. The new argument `ci_coverage` controls this;
+  `ci_coverage = 1` shows every interval in full, as before. Only the axis
+  changes, no specification is dropped and no number changes.
+
+## Grid pipeline
 
 * `domain_config()` gains `min_studies_by_method`, an optional named vector
   with a higher minimum number of studies for single estimators, for example

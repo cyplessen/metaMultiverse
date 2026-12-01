@@ -17,8 +17,13 @@
 #' @param rho Legacy alias for \code{within_study_correlation}.
 #' @return An object of class \code{"mv_grid_result"}: list with
 #'   \code{results} (data frame: spec columns + b, ci.lb, ci.ub, pval, se,
-#'   tau2, i2, k, converged, method_label), \code{attrition} (ledger),
-#'   \code{grid}, and \code{data}.
+#'   tau2, i2, k, converged, method_label, ma_method_used, dependency_used),
+#'   \code{attrition} (ledger), \code{grid}, and \code{data}. The spec
+#'   columns \code{ma_method} and \code{dependency} are the coordinates of
+#'   the specification in the grid; \code{ma_method_used} and
+#'   \code{dependency_used} are the estimator and dependency strategy that
+#'   were run. The two differ where a fork's \code{overrides} replace the
+#'   engine settings, as in bias-layer rows.
 #' @export
 run_multiverse_grid <- function(grid, within_study_correlation = 0.6,
                                 progress = TRUE, rho = NULL) {
@@ -164,6 +169,13 @@ run_multiverse_grid <- function(grid, within_study_correlation = 0.6,
         n_es = nrow(dat),
         converged = fit$convergence,
         method_label = attr(fit, "method", exact = TRUE) %||% ma_method,
+        # The spec columns `ma_method` and `dependency` are grid coordinates.
+        # When a fork overrides the engine (for example an indefensible
+        # fixed-effect level that sets ma_method = "fe"), the coordinate
+        # stays at the reference level, so the row looked as if "reml" had
+        # been run. These two columns state what was actually run.
+        ma_method_used = ma_method,
+        dependency_used = dependency,
         stringsAsFactors = FALSE
       )
     )
