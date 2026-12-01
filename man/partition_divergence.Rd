@@ -42,8 +42,9 @@ never averages effects across cells.
 The cells must not overlap. A cell such as "any control" contains the
 same studies as the waitlist and care-as-usual cells, so it sits near
 their middle by construction and would shrink the between-question
-spread. Overlapping cells are refused; \code{\link{disjoint_cells}}
-returns the non-overlapping ones.
+spread. Overlapping cells are refused. \code{\link{disjoint_cells}}
+drops the pooled cells that contain a more specific one; if the remaining
+cells still overlap partly, choose among them with \code{cells}.
 }
 \examples{
 \dontrun{

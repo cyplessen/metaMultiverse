@@ -28,6 +28,17 @@
 #' A fork whose total is far above its first-order value acts mainly through
 #' interactions with other forks.
 #'
+#' When not every combination of options exists, the forks are no longer
+#' independent of each other under the measure: knowing the option of one
+#' tells you something about the option of another. First-order and total
+#' effects then overlap. First-order shares can add up to more than 100\%,
+#' and a fork's total can fall below its first-order value, because part of
+#' what the fork explains on its own is also explained by the forks it is
+#' entangled with. This is a property of incomplete crossings, not an error.
+#' In that case report the Shapley effects, which still add up to the total
+#' variance, and read first-order and total as a range. The attribute
+#' \code{complete_crossing} says which situation applies.
+#'
 #' A random-effects decomposition (forks as variance components) was the
 #' earlier approach and is deliberately not used: with two to seven
 #' hand-picked options per fork its components are unstable and often
@@ -35,8 +46,13 @@
 #'
 #' Some forks cannot be told apart. If one estimator only ever runs with one
 #' dependency strategy, no arithmetic can say which of the two moved the
-#' estimate. Such pairs trigger a warning; merge them into one decision with
-#' \code{combine}.
+#' estimate. Such pairs trigger a warning that names the tied options and
+#' how many specifications each has. Where the tie is built into the
+#' analysis (an estimator that requires a dependency strategy), merge the
+#' forks with \code{combine}. Where it comes from attrition (an option that
+#' survived in a single specification), merging is usually not what you
+#' want; the warning then tells you that the shares of those two forks rest
+#' on very few specifications.
 #'
 #' @param result An \code{mv_grid_result}.
 #' @param cell Estimand cell id (required when the result has several
@@ -49,8 +65,10 @@
 #'   sd_total (both in effect-size units), var_first, var_shapley,
 #'   var_total, share_first, share_shapley, share_total. Attributes:
 #'   \code{mean}, \code{sd}, \code{variance} (weighted, in the cell),
-#'   \code{n_specs}, \code{measure}, \code{cell}, and \code{crossing}
-#'   (per pair of forks: combinations present vs possible).
+#'   \code{n_specs}, \code{measure}, \code{cell}, \code{crossing}
+#'   (per pair of forks: combinations present vs possible, and the tied
+#'   options), and \code{complete_crossing} (TRUE when every pair of forks
+#'   is fully crossed).
 #' @references
 #' Song, E., Nelson, B. L., & Staum, J. (2016). Shapley effects for global
 #' sensitivity analysis: Theory and computation. SIAM/ASA Journal on
@@ -94,12 +112,15 @@ attribute_variance <- function(result,
   crossing <- fork_crossing(df, forks)
   aliased <- crossing[crossing$aliased, , drop = FALSE]
   if (nrow(aliased) > 0) {
-    warning("Some forks cannot be separated because an option of one only ",
-            "occurs with a single option of the other: ",
-            paste(paste(aliased$fork_a, aliased$fork_b, sep = " / "),
-                  collapse = "; "),
-            ". Their individual shares are not identified; merge them with ",
-            "`combine`.", call. = FALSE)
+    warning("Some options of one fork occur with a single option of ",
+            "another, so the separate shares of these forks are not fully ",
+            "identified: ",
+            paste(sprintf("%s / %s (%s)", aliased$fork_a, aliased$fork_b,
+                          aliased$tied_options), collapse = "; "),
+            ". If the tie is built into the analysis, merge the forks with ",
+            "`combine`; if an option merely survived in very few ",
+            "specifications, read the shares of these forks with care.",
+            call. = FALSE)
   }
 
   if (length(forks) > 12) {
@@ -157,6 +178,8 @@ attribute_variance <- function(result,
   attr(out, "measure") <- measure
   attr(out, "cell") <- df$cell_id[1]
   attr(out, "crossing") <- crossing
+  attr(out, "complete_crossing") <- all(crossing$n_present ==
+                                          crossing$n_possible)
   out
 }
 
@@ -189,22 +212,39 @@ combine_forks <- function(df, forks, combine) {
 }
 
 # For every pair of forks: how many option combinations exist, out of how
-# many possible, and whether any option of one fork is tied to a single
-# option of the other (then the two cannot be separated).
+# many possible, and which options of one fork are tied to a single option
+# of the other (with their number of specifications, so a tie caused by one
+# surviving specification is recognizable as such).
 fork_crossing <- function(df, forks) {
   empty <- data.frame(fork_a = character(), fork_b = character(),
                       n_present = integer(), n_possible = integer(),
-                      aliased = logical(), stringsAsFactors = FALSE)
+                      aliased = logical(), tied_options = character(),
+                      stringsAsFactors = FALSE)
   if (length(forks) < 2) return(empty)
   pairs <- utils::combn(forks, 2, simplify = FALSE)
   out <- lapply(pairs, function(p) {
-    tab <- table(df[[p[1]]], df[[p[2]]]) > 0
-    tied <- any(rowSums(tab) == 1) || any(colSums(tab) == 1)
+    counts <- table(df[[p[1]]], df[[p[2]]])
+    present <- counts > 0
+    tied_a <- rownames(present)[rowSums(present) == 1]
+    tied_b <- colnames(present)[colSums(present) == 1]
+    label <- function(fork, options, n) {
+      if (length(options) == 0) return(character())
+      sprintf("%s = %s: %d spec%s", fork, options, n,
+              ifelse(n == 1, "", "s"))
+    }
+    tied <- c(label(p[1], tied_a, rowSums(counts)[tied_a]),
+              label(p[2], tied_b, colSums(counts)[tied_b]))
+    incomplete <- sum(present) < length(present)
     data.frame(fork_a = p[1], fork_b = p[2],
-               n_present = sum(tab), n_possible = length(tab),
+               n_present = sum(present), n_possible = length(present),
                # a pair is only aliased if the crossing is incomplete; in a
                # full crossing no option is tied to a single partner
-               aliased = tied && sum(tab) < length(tab),
+               aliased = length(tied) > 0 && incomplete,
+               tied_options = if (incomplete) {
+                 paste(tied, collapse = ", ")
+               } else {
+                 ""
+               },
                stringsAsFactors = FALSE)
   })
   do.call(rbind, out)
@@ -247,8 +287,9 @@ explained_variance <- function(df, w, s) {
 #' The cells must not overlap. A cell such as "any control" contains the
 #' same studies as the waitlist and care-as-usual cells, so it sits near
 #' their middle by construction and would shrink the between-question
-#' spread. Overlapping cells are refused; \code{\link{disjoint_cells}}
-#' returns the non-overlapping ones.
+#' spread. Overlapping cells are refused. \code{\link{disjoint_cells}}
+#' drops the pooled cells that contain a more specific one; if the remaining
+#' cells still overlap partly, choose among them with \code{cells}.
 #'
 #' @param result An \code{mv_grid_result}.
 #' @param cells Character vector of cell ids to compare. Default:
@@ -280,15 +321,19 @@ partition_divergence <- function(result,
          "answers: ",
          paste(paste(overlapping$cell_a, overlapping$cell_b, sep = " / "),
                collapse = "; "),
-         ". Choose non-overlapping cells (see disjoint_cells()).",
+         ". Neither cell contains the other, so which one to keep is a ",
+         "substantive choice: pass the cells to compare in `cells`.",
          call. = FALSE)
   }
 
   df <- spec_weights(result, measure = measure, cell = cells)
   present <- intersect(cells, unique(df$cell_id))
   if (length(present) < 2) {
-    stop("At least two cells with converged specifications are needed to ",
-         "compare questions.", call. = FALSE)
+    stop("At least two non-overlapping cells with converged ",
+         "specifications are needed to compare questions; found ",
+         length(present), ". This domain has a single separable clinical ",
+         "question, so there is no between-question spread to report.",
+         call. = FALSE)
   }
 
   if (is.null(cell_weights)) {
@@ -327,10 +372,19 @@ partition_divergence <- function(result,
 
 #' Estimand cells that do not share studies
 #'
-#' For every question-changing fork, a level whose data values include all
-#' values of another level (e.g. "any control" = waitlist + care-as-usual +
-#' other) is a pooled level. Cells built on pooled levels overlap the
-#' specific cells. This returns the cells built only on non-pooled levels.
+#' A cell such as "any control" pools the studies of the waitlist and
+#' care-as-usual cells. A pooled cell is dropped when a more specific cell
+#' inside it exists: one whose studies are a subset of the pooled cell's on
+#' every question-changing fork. A pooled cell with nothing more specific
+#' inside it is kept, because it is then the only answer to its question
+#' (e.g. care-as-usual with any intervention, when no single intervention
+#' has enough care-as-usual trials).
+#'
+#' The cells returned can still overlap partially without one containing
+#' the other; \code{\link{partition_divergence}} checks for that and
+#' refuses. A domain may also be left with a single cell, in which case it
+#' has only one separable clinical question and no between-question spread
+#' to report.
 #'
 #' @param result An \code{mv_grid_result}.
 #' @return Character vector of cell ids (those with converged inference
@@ -344,20 +398,37 @@ disjoint_cells <- function(result) {
   stopifnot(inherits(result, "mv_grid_result"))
   df <- result$results
   df <- df[df$layer == "inference", , drop = FALSE]
-  keep <- rep(TRUE, nrow(df))
-  for (f in question_forks(result, df)) {
-    values <- level_values(result, f)
-    present <- unique(df[[f]])
-    pooled <- present[vapply(present, function(a) {
-      any(vapply(setdiff(present, a), function(b) {
-        # a is pooled if it strictly contains another level's values
-        all(values[[b]] %in% values[[a]]) &&
-          length(values[[a]]) > length(values[[b]])
-      }, logical(1)))
-    }, logical(1))]
-    keep <- keep & !df[[f]] %in% pooled
+  forks <- question_forks(result, df)
+  cell_ids <- unique(df$cell_id)
+  if (length(forks) == 0 || length(cell_ids) < 2) return(cell_ids)
+
+  # one row per cell with its level on each question-changing fork
+  cell_levels <- unique(df[, c("cell_id", forks), drop = FALSE])
+
+  # does cell `outer` contain cell `inner`? On every fork the inner level's
+  # data values must all belong to the outer level, and on at least one
+  # fork the outer level must be strictly larger.
+  contains <- function(outer, inner) {
+    subset_on_all <- TRUE
+    strictly_larger <- FALSE
+    for (f in forks) {
+      values <- level_values(result, f)
+      outer_values <- values[[outer[[f]]]]
+      inner_values <- values[[inner[[f]]]]
+      if (!all(inner_values %in% outer_values)) subset_on_all <- FALSE
+      if (length(outer_values) > length(inner_values)) strictly_larger <- TRUE
+    }
+    subset_on_all && strictly_larger
   }
-  unique(df$cell_id[keep])
+
+  is_pooled <- vapply(seq_len(nrow(cell_levels)), function(i) {
+    others <- setdiff(seq_len(nrow(cell_levels)), i)
+    any(vapply(others, function(j) {
+      contains(cell_levels[i, , drop = FALSE], cell_levels[j, , drop = FALSE])
+    }, logical(1)))
+  }, logical(1))
+
+  cell_levels$cell_id[!is_pooled]
 }
 
 question_forks <- function(result, df) {

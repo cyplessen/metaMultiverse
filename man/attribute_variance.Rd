@@ -30,8 +30,10 @@ Data frame with one row per fork: fork, n_options, sd_first,
   sd_total (both in effect-size units), var_first, var_shapley,
   var_total, share_first, share_shapley, share_total. Attributes:
   \code{mean}, \code{sd}, \code{variance} (weighted, in the cell),
-  \code{n_specs}, \code{measure}, \code{cell}, and \code{crossing}
-  (per pair of forks: combinations present vs possible).
+  \code{n_specs}, \code{measure}, \code{cell}, \code{crossing}
+  (per pair of forks: combinations present vs possible, and the tied
+  options), and \code{complete_crossing} (TRUE when every pair of forks
+  is fully crossed).
 }
 \description{
 Answers "which decisions drive the disagreement between defensible
@@ -58,6 +60,17 @@ explained variances three numbers are reported per fork:
 A fork whose total is far above its first-order value acts mainly through
 interactions with other forks.
 
+When not every combination of options exists, the forks are no longer
+independent of each other under the measure: knowing the option of one
+tells you something about the option of another. First-order and total
+effects then overlap. First-order shares can add up to more than 100\%,
+and a fork's total can fall below its first-order value, because part of
+what the fork explains on its own is also explained by the forks it is
+entangled with. This is a property of incomplete crossings, not an error.
+In that case report the Shapley effects, which still add up to the total
+variance, and read first-order and total as a range. The attribute
+\code{complete_crossing} says which situation applies.
+
 A random-effects decomposition (forks as variance components) was the
 earlier approach and is deliberately not used: with two to seven
 hand-picked options per fork its components are unstable and often
@@ -65,8 +78,13 @@ collapse to zero, and its residual cannot be read as "interactions".
 
 Some forks cannot be told apart. If one estimator only ever runs with one
 dependency strategy, no arithmetic can say which of the two moved the
-estimate. Such pairs trigger a warning; merge them into one decision with
-\code{combine}.
+estimate. Such pairs trigger a warning that names the tied options and
+how many specifications each has. Where the tie is built into the
+analysis (an estimator that requires a dependency strategy), merge the
+forks with \code{combine}. Where it comes from attrition (an option that
+survived in a single specification), merging is usually not what you
+want; the warning then tells you that the shares of those two forks rest
+on very few specifications.
 }
 \examples{
 \dontrun{

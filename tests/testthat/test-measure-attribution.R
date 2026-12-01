@@ -192,8 +192,12 @@ test_that("tied forks trigger a warning; combine merges them", {
   res_tied$results <- res_tied$results[!gone, , drop = FALSE]
 
   expect_warning(
-    attribute_variance(res_tied, cell = cell_cau, measure = "options"),
-    "cannot be separated")
+    tied <- attribute_variance(res_tied, cell = cell_cau,
+                               measure = "options"),
+    "ma_method = uwls: 1 spec")
+  expect_false(attr(tied, "complete_crossing"))
+  # entangled forks: first-order shares may overlap, Shapley still adds up
+  expect_equal(sum(tied$var_shapley), attr(tied, "variance"))
   merged <- expect_no_warning(
     attribute_variance(res_tied, cell = cell_cau, measure = "options",
                        combine = list(pooling = c("ma_method",
@@ -271,4 +275,60 @@ test_that("weighted quantile is the inverse weighted distribution function", {
   expect_equal(weighted_quantile(c(1, 2, 3), c(0.2, 0.3, 0.5), 0.5), 2)
   expect_equal(weighted_quantile(c(3, 1, 2), c(0.5, 0.2, 0.3), 0.6), 3)
   expect_equal(weighted_quantile(c(1, 2), c(0.5, 0.5), 0.5), 1)
+})
+
+test_that("a full crossing is reported as complete", {
+  av <- attribute_variance(res_full, cell = cell_cau, measure = "options")
+  expect_true(attr(av, "complete_crossing"))
+  expect_equal(attr(av, "crossing")$tied_options, "")
+})
+
+test_that("a pooled cell is kept when nothing more specific exists in it", {
+  dat <- simulate_multiverse_data(n_studies = 150, es_per_study = 1:2,
+                                  seed = 5)
+  formats <- unique(dat$format)
+  cfg <- domain_config(
+    domain = "two_question_forks",
+    forks = list(
+      fork("comparator", "data", "changes_question", "clinical", warrant_m(),
+           column = "comparator",
+           levels = list(wl = "wl", cau = "cau",
+                         all_controls = c("wl", "cau", "other")),
+           reference = "all_controls"),
+      fork("format", "data", "changes_question", "clinical", warrant_m(),
+           column = "format",
+           levels = list(ind = "ind", grp = "grp", any_format = formats),
+           reference = "any_format"),
+      fork("ma_method", "analysis", "uncertain", "analytic", warrant_m(),
+           levels = c("reml", "pm"), reference = "reml"),
+      fork("dependency", "analysis", "uncertain", "analytic", warrant_m(),
+           levels = c("aggregate", "select_max"), reference = "aggregate")
+    ),
+    estimand = list(population = "sim", intervention = "tx",
+                    outcome = "y", timepoint = "post")
+  )
+  res <- run_multiverse_grid(build_specification_grid(cfg, dat),
+                             progress = FALSE)
+  all_cells <- unique(res$results$cell_id[res$results$layer == "inference"])
+  expect_true(all(c("comparator=cau|format=ind", "comparator=cau|format=grp",
+                    "comparator=cau|format=any_format",
+                    "comparator=wl|format=ind") %in% all_cells))
+
+  # with everything present, only the fully specific cells remain
+  expect_setequal(disjoint_cells(res),
+                  grep("all_controls|any_format", all_cells, value = TRUE,
+                       invert = TRUE))
+
+  # now the specific care-as-usual cells are lost (too few trials): the
+  # pooled care-as-usual cell is the only answer to that question and stays
+  lost <- res$results$cell_id %in% c("comparator=cau|format=ind",
+                                     "comparator=cau|format=grp")
+  res_thin <- res
+  res_thin$results <- res_thin$results[!lost, , drop = FALSE]
+  kept <- disjoint_cells(res_thin)
+  expect_true("comparator=cau|format=any_format" %in% kept)
+  expect_false("comparator=wl|format=any_format" %in% kept)
+  expect_false(any(grepl("all_controls", kept)))
+  # and the kept cells can be compared without an overlap error
+  expect_no_error(partition_divergence(res_thin, measure = "options"))
 })
