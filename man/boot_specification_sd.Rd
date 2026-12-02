@@ -8,7 +8,8 @@ boot_specification_sd(
   boot,
   cell = NULL,
   measure = c("declared", "options", "paths"),
-  level = 0.95
+  level = 0.95,
+  center = c("mean", "median")
 )
 }
 \arguments{
@@ -19,11 +20,14 @@ boot_specification_sd(
 \item{measure}{Passed to \code{\link{spec_weights}}.}
 
 \item{level}{Confidence level.}
+
+\item{center}{\code{"mean"} or \code{"median"} of the replicate
+variances, used for the correction.}
 }
 \value{
 One-row data frame: cell_id, sd_observed, sd_corrected, ci_low,
   ci_high, noise_share (share of the observed variance attributed to
-  sampling noise, capped at 1), n_valid.
+  sampling noise, capped at 1), n_valid, n_replicates.
 }
 \description{
 The headline fragility number: how far defensible analyses of one
@@ -36,6 +40,13 @@ The correction and the interval are computed on the variance, where the
 noise adds up, and then converted to a standard deviation. A corrected
 variance below zero means the observed disagreement is no larger than
 noise would produce; it is reported as zero.
+
+The correction depends on \code{center} (see
+\code{\link{boot_interval}}). On real data the mean of the replicate
+variances can be several times their median, and a noise share of 1
+under the mean can be a noise share near 0 under the median. Until the
+correction has been checked against a simulation with known truth, read
+a noise share as settled only where both agree.
 }
 \examples{
 \dontrun{

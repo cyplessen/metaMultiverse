@@ -203,26 +203,60 @@ replicate_result <- function(boot, i) {
 #' \code{type = "percentile"} and is the better choice for statistics that
 #' are not inflated by noise, such as a weighted mean.
 #'
+#' A basic interval and a corrected value can leave the range a statistic
+#' can take: a share above 1, a spread below 0. Give the range in
+#' \code{bounds} and they are cut off there. Cutting an interval at the
+#' edge of the possible range does not lower its coverage, because the true
+#' value cannot lie in the part that is removed.
+#'
+#' The replicate values of a spread are right-skewed: a few replicates in
+#' which one unstable specification lands far out can dominate their mean
+#' and with it the correction. \code{center = "median"} measures the bias
+#' from the median replicate instead. Which of the two corrects better has
+#' not been settled by simulation, so report both where they disagree.
+#'
+#' A statistic that cannot be computed in a replicate (a cell with too few
+#' studies left) is skipped there, so the interval describes only the
+#' replicates in which it could be computed. A warning is given when that
+#' is fewer than \code{min_valid} of them, because such an interval is
+#' conditional on the cell surviving and is too narrow as a statement about
+#' the data at hand.
+#'
 #' @param boot An \code{mv_boot} from \code{\link{bootstrap_multiverse}}.
 #' @param statistic Function taking an \code{mv_grid_result} and returning a
 #'   named numeric vector. A replicate in which it throws an error (for
 #'   example because a cell vanished) contributes \code{NA}.
 #' @param level Confidence level.
 #' @param type \code{"basic"} or \code{"percentile"}.
+#' @param bounds Lowest and highest value the statistic can take, for all
+#'   its elements. Default: unbounded.
+#' @param center \code{"mean"} or \code{"median"} of the replicate values,
+#'   used for the bias.
+#' @param min_valid Share of replicates below which a warning is given.
 #' @return Data frame with one row per element of the statistic: name,
-#'   estimate, boot_mean, bias, corrected, ci_low, ci_high, n_valid (number
-#'   of replicates in which the statistic could be computed).
+#'   estimate, boot_mean, boot_median, bias, corrected, ci_low, ci_high,
+#'   n_valid (number of replicates in which the statistic could be
+#'   computed) and n_replicates.
 #' @examples
 #' \dontrun{
 #' boot_interval(boot, function(r) {
 #'   c(between_share = partition_divergence(r)$between_share)
-#' })
+#' }, bounds = c(0, 1))
 #' }
 #' @export
 boot_interval <- function(boot, statistic, level = 0.95,
-                          type = c("basic", "percentile")) {
+                          type = c("basic", "percentile"),
+                          bounds = c(-Inf, Inf),
+                          center = c("mean", "median"),
+                          min_valid = 0.9) {
   stopifnot(inherits(boot, "mv_boot"), is.function(statistic))
   type <- match.arg(type)
+  center <- match.arg(center)
+  if (!is.numeric(bounds) || length(bounds) != 2 || anyNA(bounds) ||
+      bounds[1] >= bounds[2]) {
+    stop("`bounds` must be two numbers, the lower one first.", call. = FALSE)
+  }
+  within_bounds <- function(x) min(max(x, bounds[1]), bounds[2])
 
   estimate <- statistic(boot$result)
   if (!is.numeric(estimate) || is.null(names(estimate))) {
@@ -247,26 +281,42 @@ boot_interval <- function(boot, statistic, level = 0.95,
     v <- v[!is.na(v)]
     if (length(v) < 2) {
       return(data.frame(name = nm, estimate = estimate[[nm]],
-                        boot_mean = NA_real_, bias = NA_real_,
+                        boot_mean = NA_real_, boot_median = NA_real_,
+                        bias = NA_real_,
                         corrected = NA_real_, ci_low = NA_real_,
                         ci_high = NA_real_, n_valid = length(v),
+                        n_replicates = n_replicates,
                         stringsAsFactors = FALSE))
     }
     q <- stats::quantile(v, c(alpha / 2, 1 - alpha / 2), names = FALSE)
-    bias <- mean(v) - estimate[[nm]]
+    middle <- if (center == "mean") mean(v) else stats::median(v)
+    bias <- middle - estimate[[nm]]
     interval <- if (type == "basic") {
       c(2 * estimate[[nm]] - q[2], 2 * estimate[[nm]] - q[1])
     } else {
       q
     }
     data.frame(name = nm, estimate = estimate[[nm]],
-               boot_mean = mean(v), bias = bias,
-               corrected = estimate[[nm]] - bias,
-               ci_low = interval[1], ci_high = interval[2],
-               n_valid = length(v), stringsAsFactors = FALSE)
+               boot_mean = mean(v), boot_median = stats::median(v),
+               bias = bias,
+               corrected = within_bounds(estimate[[nm]] - bias),
+               ci_low = within_bounds(interval[1]),
+               ci_high = within_bounds(interval[2]),
+               n_valid = length(v), n_replicates = n_replicates,
+               stringsAsFactors = FALSE)
   })
   out <- do.call(rbind, rows)
   rownames(out) <- NULL
+
+  sparse <- out$n_valid < min_valid * n_replicates
+  if (any(sparse)) {
+    warning("Computed in fewer than ", round(100 * min_valid),
+            "% of replicates: ",
+            paste0(out$name[sparse], " (", out$n_valid[sparse], " of ",
+                   n_replicates, ")", collapse = ", "),
+            ". The interval is conditional on the statistic being ",
+            "computable and is too narrow.", call. = FALSE)
+  }
   out
 }
 
@@ -282,13 +332,22 @@ boot_interval <- function(boot, statistic, level = 0.95,
 #' variance below zero means the observed disagreement is no larger than
 #' noise would produce; it is reported as zero.
 #'
+#' The correction depends on \code{center} (see
+#' \code{\link{boot_interval}}). On real data the mean of the replicate
+#' variances can be several times their median, and a noise share of 1
+#' under the mean can be a noise share near 0 under the median. Until the
+#' correction has been checked against a simulation with known truth, read
+#' a noise share as settled only where both agree.
+#'
 #' @param boot An \code{mv_boot}.
 #' @param cell Estimand cell id (required when the result has several).
 #' @param measure Passed to \code{\link{spec_weights}}.
 #' @param level Confidence level.
+#' @param center \code{"mean"} or \code{"median"} of the replicate
+#'   variances, used for the correction.
 #' @return One-row data frame: cell_id, sd_observed, sd_corrected, ci_low,
 #'   ci_high, noise_share (share of the observed variance attributed to
-#'   sampling noise, capped at 1), n_valid.
+#'   sampling noise, capped at 1), n_valid, n_replicates.
 #' @examples
 #' \dontrun{
 #' boot_specification_sd(boot, cell = "comparator=cau")
@@ -296,9 +355,11 @@ boot_interval <- function(boot, statistic, level = 0.95,
 #' @export
 boot_specification_sd <- function(boot, cell = NULL,
                                   measure = c("declared", "options", "paths"),
-                                  level = 0.95) {
+                                  level = 0.95,
+                                  center = c("mean", "median")) {
   stopifnot(inherits(boot, "mv_boot"))
   measure <- match.arg(measure)
+  center <- match.arg(center)
 
   cell_variance <- function(result) {
     weighted <- spec_weights(result, measure = measure, cell = cell)
@@ -306,7 +367,7 @@ boot_specification_sd <- function(boot, cell = NULL,
     c(variance = weighted_variance(weighted$b, weighted$weight))
   }
   interval <- boot_interval(boot, cell_variance, level = level,
-                            type = "basic")
+                            type = "basic", center = center)
 
   floor_sqrt <- function(v) sqrt(max(v, 0))
   observed <- interval$estimate
@@ -324,6 +385,7 @@ boot_specification_sd <- function(boot, cell = NULL,
     ci_high = floor_sqrt(interval$ci_high),
     noise_share = noise_share,
     n_valid = interval$n_valid,
+    n_replicates = interval$n_replicates,
     stringsAsFactors = FALSE
   )
 }
