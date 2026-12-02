@@ -23,11 +23,10 @@ returns what it returned in 0.4.1.
   `combine`.
 * `boot_interval()` gains `bounds` (the interval and the corrected value are
   cut at the range the statistic can take, so a share no longer ends above 1
-  or a spread below 0), `center` (`"median"` takes the bias from the median
-  replicate, which a few extreme replicates cannot dominate) and a warning
-  when the statistic could be computed in fewer than `min_valid` of the
-  replicates. It now also returns `boot_median` and `n_replicates`.
-  `boot_specification_sd()` gains `center` as well.
+  or a spread below 0) and a warning when the statistic could be computed in
+  fewer than `min_valid` of the replicates. It now also returns `boot_median`
+  and `n_replicates`. The help page of `boot_specification_sd()` states what
+  a planted-truth simulation showed about its precision.
 * `partition_divergence()` splits a domain's spread into a between-question
   and a within-question part by the law of total variance. It refuses
   overlapping cells such as "any control" next to "waitlist";

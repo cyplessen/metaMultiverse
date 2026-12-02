@@ -209,11 +209,11 @@ replicate_result <- function(boot, i) {
 #' edge of the possible range does not lower its coverage, because the true
 #' value cannot lie in the part that is removed.
 #'
-#' The replicate values of a spread are right-skewed: a few replicates in
-#' which one unstable specification lands far out can dominate their mean
-#' and with it the correction. \code{center = "median"} measures the bias
-#' from the median replicate instead. Which of the two corrects better has
-#' not been settled by simulation, so report both where they disagree.
+#' The bias is measured from the mean of the replicate values, although
+#' these are right-skewed for a spread and their median is often much lower
+#' (it is returned as \code{boot_median}). A simulation with known true
+#' spread showed that a correction from the median removes too little: with
+#' no true spread it left the observed spread almost unchanged.
 #'
 #' A statistic that cannot be computed in a replicate (a cell with too few
 #' studies left) is skipped there, so the interval describes only the
@@ -230,8 +230,6 @@ replicate_result <- function(boot, i) {
 #' @param type \code{"basic"} or \code{"percentile"}.
 #' @param bounds Lowest and highest value the statistic can take, for all
 #'   its elements. Default: unbounded.
-#' @param center \code{"mean"} or \code{"median"} of the replicate values,
-#'   used for the bias.
 #' @param min_valid Share of replicates below which a warning is given.
 #' @return Data frame with one row per element of the statistic: name,
 #'   estimate, boot_mean, boot_median, bias, corrected, ci_low, ci_high,
@@ -247,11 +245,9 @@ replicate_result <- function(boot, i) {
 boot_interval <- function(boot, statistic, level = 0.95,
                           type = c("basic", "percentile"),
                           bounds = c(-Inf, Inf),
-                          center = c("mean", "median"),
                           min_valid = 0.9) {
   stopifnot(inherits(boot, "mv_boot"), is.function(statistic))
   type <- match.arg(type)
-  center <- match.arg(center)
   if (!is.numeric(bounds) || length(bounds) != 2 || anyNA(bounds) ||
       bounds[1] >= bounds[2]) {
     stop("`bounds` must be two numbers, the lower one first.", call. = FALSE)
@@ -289,8 +285,7 @@ boot_interval <- function(boot, statistic, level = 0.95,
                         stringsAsFactors = FALSE))
     }
     q <- stats::quantile(v, c(alpha / 2, 1 - alpha / 2), names = FALSE)
-    middle <- if (center == "mean") mean(v) else stats::median(v)
-    bias <- middle - estimate[[nm]]
+    bias <- mean(v) - estimate[[nm]]
     interval <- if (type == "basic") {
       c(2 * estimate[[nm]] - q[2], 2 * estimate[[nm]] - q[1])
     } else {
@@ -332,19 +327,19 @@ boot_interval <- function(boot, statistic, level = 0.95,
 #' variance below zero means the observed disagreement is no larger than
 #' noise would produce; it is reported as zero.
 #'
-#' The correction depends on \code{center} (see
-#' \code{\link{boot_interval}}). On real data the mean of the replicate
-#' variances can be several times their median, and a noise share of 1
-#' under the mean can be a noise share near 0 under the median. Until the
-#' correction has been checked against a simulation with known truth, read
-#' a noise share as settled only where both agree.
+#' How far to trust it: in a simulation with known true spread (12 to 60
+#' studies, 18 specifications) the correction was about right on average,
+#' but imprecise for a single dataset. With a true spread of 0.04 behind an
+#' observed 0.06 to 0.09, the corrected spread was exactly 0 (noise share 1)
+#' in about half the datasets. A noise share of 1 therefore means "not
+#' distinguishable from no true spread", not "no true spread"; the upper
+#' interval limit says how large the true spread may still be. The basic
+#' interval covered the truth in 80 to 100 percent of datasets per scenario.
 #'
 #' @param boot An \code{mv_boot}.
 #' @param cell Estimand cell id (required when the result has several).
 #' @param measure Passed to \code{\link{spec_weights}}.
 #' @param level Confidence level.
-#' @param center \code{"mean"} or \code{"median"} of the replicate
-#'   variances, used for the correction.
 #' @return One-row data frame: cell_id, sd_observed, sd_corrected, ci_low,
 #'   ci_high, noise_share (share of the observed variance attributed to
 #'   sampling noise, capped at 1), n_valid, n_replicates.
@@ -355,11 +350,9 @@ boot_interval <- function(boot, statistic, level = 0.95,
 #' @export
 boot_specification_sd <- function(boot, cell = NULL,
                                   measure = c("declared", "options", "paths"),
-                                  level = 0.95,
-                                  center = c("mean", "median")) {
+                                  level = 0.95) {
   stopifnot(inherits(boot, "mv_boot"))
   measure <- match.arg(measure)
-  center <- match.arg(center)
 
   cell_variance <- function(result) {
     weighted <- spec_weights(result, measure = measure, cell = cell)
@@ -367,7 +360,7 @@ boot_specification_sd <- function(boot, cell = NULL,
     c(variance = weighted_variance(weighted$b, weighted$weight))
   }
   interval <- boot_interval(boot, cell_variance, level = level,
-                            type = "basic", center = center)
+                            type = "basic", bounds = c(0, Inf))
 
   floor_sqrt <- function(v) sqrt(max(v, 0))
   observed <- interval$estimate

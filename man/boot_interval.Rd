@@ -10,7 +10,6 @@ boot_interval(
   level = 0.95,
   type = c("basic", "percentile"),
   bounds = c(-Inf, Inf),
-  center = c("mean", "median"),
   min_valid = 0.9
 )
 }
@@ -27,9 +26,6 @@ example because a cell vanished) contributes \code{NA}.}
 
 \item{bounds}{Lowest and highest value the statistic can take, for all
 its elements. Default: unbounded.}
-
-\item{center}{\code{"mean"} or \code{"median"} of the replicate values,
-used for the bias.}
 
 \item{min_valid}{Share of replicates below which a warning is given.}
 }
@@ -65,11 +61,11 @@ can take: a share above 1, a spread below 0. Give the range in
 edge of the possible range does not lower its coverage, because the true
 value cannot lie in the part that is removed.
 
-The replicate values of a spread are right-skewed: a few replicates in
-which one unstable specification lands far out can dominate their mean
-and with it the correction. \code{center = "median"} measures the bias
-from the median replicate instead. Which of the two corrects better has
-not been settled by simulation, so report both where they disagree.
+The bias is measured from the mean of the replicate values, although
+these are right-skewed for a spread and their median is often much lower
+(it is returned as \code{boot_median}). A simulation with known true
+spread showed that a correction from the median removes too little: with
+no true spread it left the observed spread almost unchanged.
 
 A statistic that cannot be computed in a replicate (a cell with too few
 studies left) is skipped there, so the interval describes only the

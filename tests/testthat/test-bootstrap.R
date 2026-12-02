@@ -197,23 +197,20 @@ test_that("bounds cut the interval and the corrected value at the possible range
   expect_error(boot_interval(boot, share, bounds = c(1, 0)), "lower one first")
 })
 
-test_that("center = 'median' takes the bias from the median replicate", {
+test_that("the median of the replicates is reported next to their mean", {
   b <- original_b(res_boot)
   # the statistic is 1 on the original and 1, 1, 10 in the replicates:
-  # mean 4 (bias 3, corrected -2), median 1 (bias 0, corrected 1)
+  # mean 4, median 1; the bias is taken from the mean (3, corrected -2)
   boot <- fake_boot(res_boot, rbind(b + 1, b + 1, b + 10))
   shift <- function(result) {
     d <- result$results$b[1] - b[1]
     c(value = if (d == 0) 1 else d)
   }
-  by_mean <- boot_interval(boot, shift)
-  expect_equal(by_mean$estimate, 1)
-  expect_equal(by_mean$boot_mean, 4)
-  expect_equal(by_mean$boot_median, 1)
-  expect_equal(by_mean$corrected, -2)
-  by_median <- boot_interval(boot, shift, center = "median")
-  expect_equal(by_median$bias, 0)
-  expect_equal(by_median$corrected, 1)
+  out <- boot_interval(boot, shift)
+  expect_equal(out$estimate, 1)
+  expect_equal(out$boot_mean, 4)
+  expect_equal(out$boot_median, 1)
+  expect_equal(out$corrected, -2)
 })
 
 test_that("a statistic missing in many replicates triggers a warning", {
