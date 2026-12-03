@@ -174,3 +174,55 @@ test_that("statistic must return a named numeric vector", {
                                     original_b(res_boot)))
   expect_error(boot_interval(boot, function(r) 1), "named numeric")
 })
+
+test_that("bounds cut the interval and the corrected value at the possible range", {
+  b <- original_b(res_boot)
+  # a statistic that is 0.9 on the original and 0.5, 0.7, 0.9 in replicates:
+  # replicate mean 0.7, bias -0.2, corrected 1.1; 50% basic interval
+  # 2 * 0.9 - (0.8, 0.6) = (1.0, 1.2)
+  boot <- fake_boot(res_boot, rbind(b + 1, b + 2, b + 3))
+  share <- function(result) {
+    shift <- round(result$results$b[1] - b[1])
+    c(share = c(0.9, 0.5, 0.7, 0.9)[shift + 1])
+  }
+  free <- boot_interval(boot, share, level = 0.5)
+  expect_equal(free$corrected, 1.1)
+  expect_equal(c(free$ci_low, free$ci_high), c(1.0, 1.2))
+
+  cut <- boot_interval(boot, share, level = 0.5, bounds = c(0, 1))
+  expect_equal(cut$corrected, 1)
+  expect_equal(c(cut$ci_low, cut$ci_high), c(1, 1))
+  expect_equal(cut$estimate, 0.9)
+
+  expect_error(boot_interval(boot, share, bounds = c(1, 0)), "lower one first")
+})
+
+test_that("the median of the replicates is reported next to their mean", {
+  b <- original_b(res_boot)
+  # the statistic is 1 on the original and 1, 1, 10 in the replicates:
+  # mean 4, median 1; the bias is taken from the mean (3, corrected -2)
+  boot <- fake_boot(res_boot, rbind(b + 1, b + 1, b + 10))
+  shift <- function(result) {
+    d <- result$results$b[1] - b[1]
+    c(value = if (d == 0) 1 else d)
+  }
+  out <- boot_interval(boot, shift)
+  expect_equal(out$estimate, 1)
+  expect_equal(out$boot_mean, 4)
+  expect_equal(out$boot_median, 1)
+  expect_equal(out$corrected, -2)
+})
+
+test_that("a statistic missing in many replicates triggers a warning", {
+  b <- original_b(res_boot)
+  boot <- fake_boot(res_boot, rbind(b, b + 1, b + 2, b + 3))
+  # fails in the two replicates shifted by 2 and 3
+  fragile <- function(result) {
+    if (result$results$b[1] - b[1] > 1.5) stop("cell vanished")
+    c(value = result$results$b[1])
+  }
+  expect_warning(out <- boot_interval(boot, fragile), "2 of 4")
+  expect_equal(out$n_valid, 2)
+  expect_equal(out$n_replicates, 4)
+  expect_silent(boot_interval(boot, fragile, min_valid = 0.5))
+})

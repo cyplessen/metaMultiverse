@@ -473,3 +473,150 @@ overlapping_cell_pairs <- function(result, cells) {
   hits <- hits[!vapply(hits, is.null, logical(1))]
   if (length(hits) == 0) empty else do.call(rbind, hits)
 }
+
+#' Every way to carve a domain into non-overlapping clinical questions
+#'
+#' Which cells to compare is itself a decision. A domain with a waitlist
+#' cell for one intervention and two partly overlapping pooled cells can be
+#' carved into separate questions in more than one defensible way, and the
+#' between-question spread can depend almost entirely on which way is
+#' chosen. Instead of picking one, this function lists them all: every set
+#' of cells in which no two cells share studies and to which no further
+#' cell could be added without creating an overlap.
+#'
+#' All cells with converged specifications are candidates, including pooled
+#' cells such as "any control". A set may therefore mix levels of detail
+#' (waitlist with any intervention next to care-as-usual split by
+#' intervention). Sets with a single cell are left out, because one
+#' question has no between-question spread.
+#'
+#' @param result An \code{mv_grid_result}.
+#' @param max_cells Refuse to enumerate when the result has more cells than
+#'   this; the number of candidate sets grows quickly with the number of
+#'   cells.
+#' @return List of character vectors of cell ids, one per set, ordered from
+#'   most to fewest cells.
+#' @seealso \code{\link{partition_divergence_sets}}
+#' @examples
+#' \dontrun{
+#' disjoint_cell_sets(result)
+#' }
+#' @export
+disjoint_cell_sets <- function(result, max_cells = 25) {
+  stopifnot(inherits(result, "mv_grid_result"))
+  df <- result$results
+  cells <- unique(df$cell_id[df$layer == "inference"])
+  if (length(cells) > max_cells) {
+    stop("The result has ", length(cells), " cells; enumerating every set ",
+         "of non-overlapping cells is limited to ", max_cells,
+         ". Raise `max_cells` or pass your own sets to ",
+         "partition_divergence_sets().", call. = FALSE)
+  }
+  if (length(cells) < 2) return(list())
+
+  pairs <- overlapping_cell_pairs(result, cells)
+  overlaps <- function(a, b) {
+    any((pairs$cell_a == a & pairs$cell_b == b) |
+          (pairs$cell_a == b & pairs$cell_b == a))
+  }
+  compatible_with_all <- function(cell, chosen) {
+    !any(vapply(chosen, function(other) overlaps(cell, other), logical(1)))
+  }
+
+  sets <- list()
+  # Walk through the cells in order. Each cell is either taken (then every
+  # later cell overlapping it is out) or skipped. A finished set is kept
+  # only if it is maximal: no cell left outside could still be added.
+  extend <- function(chosen, remaining) {
+    if (length(remaining) == 0) {
+      outside <- setdiff(cells, chosen)
+      addable <- vapply(outside, compatible_with_all, logical(1),
+                        chosen = chosen)
+      if (length(chosen) >= 2 && !any(addable)) {
+        sets[[length(sets) + 1]] <<- chosen
+      }
+      return(invisible(NULL))
+    }
+    cell <- remaining[1]
+    rest <- remaining[-1]
+    still_free <- rest[vapply(rest, function(other) !overlaps(cell, other),
+                              logical(1))]
+    extend(c(chosen, cell), still_free)
+    extend(chosen, rest)
+    invisible(NULL)
+  }
+  extend(character(), cells)
+
+  sets[order(-vapply(sets, length, integer(1)))]
+}
+
+#' The between/within split under every valid set of cells
+#'
+#' Runs \code{\link{partition_divergence}} once per set of non-overlapping
+#' cells and reports the results side by side with their range. Treats the
+#' choice of cells as a fork: if the between-question share is similar
+#' under every set, the choice does not matter; if it ranges widely, the
+#' share is mostly a statement about which cells were compared, and the
+#' range is the honest result.
+#'
+#' Clinical questions are weighted equally within each set.
+#'
+#' @param result An \code{mv_grid_result}.
+#' @param cell_sets List of character vectors of cell ids. Default:
+#'   \code{disjoint_cell_sets(result)}.
+#' @param measure Passed to \code{\link{spec_weights}}.
+#' @return Data frame with one row per set: set, n_cells, cells (ids joined
+#'   by " ; "), sd_between, sd_within, sd_total, between_share. A set that
+#'   cannot be evaluated (for example because a cell has no converged
+#'   specification) has \code{NA} values. Attribute \code{range}: minimum,
+#'   median and maximum of the four quantities across sets.
+#' @examples
+#' \dontrun{
+#' splits <- partition_divergence_sets(result)
+#' attr(splits, "range")
+#' }
+#' @export
+partition_divergence_sets <- function(result,
+                                      cell_sets = NULL,
+                                      measure = c("declared", "options",
+                                                  "paths")) {
+  stopifnot(inherits(result, "mv_grid_result"))
+  measure <- match.arg(measure)
+  if (is.null(cell_sets)) cell_sets <- disjoint_cell_sets(result)
+  if (!is.list(cell_sets) || length(cell_sets) == 0) {
+    stop("No set of at least two non-overlapping cells exists: this domain ",
+         "has a single separable clinical question.", call. = FALSE)
+  }
+
+  quantities <- c("sd_between", "sd_within", "sd_total", "between_share")
+  rows <- lapply(seq_along(cell_sets), function(i) {
+    cells <- cell_sets[[i]]
+    split <- tryCatch(
+      partition_divergence(result, cells = cells, measure = measure),
+      error = function(e) NULL)
+    # a set only counts if every one of its cells could be evaluated;
+    # otherwise it would silently become a different, smaller set
+    complete <- !is.null(split) && nrow(split$cells) == length(cells)
+    values <- if (complete) {
+      unlist(split[quantities])
+    } else {
+      stats::setNames(rep(NA_real_, length(quantities)), quantities)
+    }
+    data.frame(set = i, n_cells = length(cells),
+               cells = paste(cells, collapse = " ; "),
+               as.list(values), stringsAsFactors = FALSE)
+  })
+  out <- do.call(rbind, rows)
+  rownames(out) <- NULL
+
+  attr(out, "range") <- do.call(rbind, lapply(quantities, function(q) {
+    v <- out[[q]][!is.na(out[[q]])]
+    data.frame(quantity = q,
+               min = if (length(v)) min(v) else NA_real_,
+               median = if (length(v)) stats::median(v) else NA_real_,
+               max = if (length(v)) max(v) else NA_real_,
+               n_sets = length(v), stringsAsFactors = FALSE)
+  }))
+  attr(out, "measure") <- measure
+  out
+}
