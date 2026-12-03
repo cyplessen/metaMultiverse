@@ -332,3 +332,90 @@ test_that("a pooled cell is kept when nothing more specific exists in it", {
   # and the kept cells can be compared without an overlap error
   expect_no_error(partition_divergence(res_thin, measure = "options"))
 })
+
+# ---- cell_gap ---------------------------------------------------------------
+
+# Waitlist estimates 0.9 and 1.1 (mean 1, sd 0.1); care as usual 0.1 and 0.7
+# (mean 0.4, sd 0.3). The gap is therefore 0.6 by hand.
+res_gap <- set_estimates(res_full, "comparator=wl", function(method, dep) {
+  1 + c(aggregate = -0.1, select_max = 0.1)[[dep]]
+})
+res_gap <- set_estimates(res_gap, "comparator=cau", function(method, dep) {
+  0.4 + c(aggregate = -0.3, select_max = 0.3)[[dep]]
+})
+
+test_that("cell_gap returns the hand-computed gap and within-cell spreads", {
+  gap <- cell_gap(res_gap, "comparator=wl", "comparator=cau",
+                  measure = "options")
+  expect_equal(nrow(gap), 1)
+  expect_equal(gap$mean_a, 1)
+  expect_equal(gap$mean_b, 0.4)
+  expect_equal(gap$gap, 0.6)
+  expect_equal(gap$sd_within_a, 0.1)
+  expect_equal(gap$sd_within_b, 0.3)
+  expect_false("ci_low" %in% names(gap))
+
+  # swapping the cells flips the sign and nothing else
+  swapped <- cell_gap(res_gap, "comparator=cau", "comparator=wl",
+                      measure = "options")
+  expect_equal(swapped$gap, -0.6)
+})
+
+test_that("cell_gap refuses cells that cannot be compared", {
+  expect_error(
+    cell_gap(res_gap, "comparator=wl", "comparator=all_controls"),
+    "share studies")
+  expect_error(
+    cell_gap(res_gap, "comparator=wl", "comparator=wl"),
+    "same cell")
+  expect_error(
+    cell_gap(res_gap, "comparator=wl", "comparator=placebo"),
+    "No converged specifications for: comparator=placebo")
+  expect_error(
+    cell_gap(res_gap, c("comparator=wl", "comparator=cau"), "comparator=cau"),
+    "one cell id")
+})
+
+test_that("cell_gap with a bootstrap gives the percentile interval by hand", {
+  # five replicates written by hand: the waitlist estimates shift by a known
+  # amount in each, care as usual stays put, so the replicate gaps are
+  # 0.4, 0.5, 0.6, 0.7, 0.8
+  inference <- res_gap$results[res_gap$results$layer == "inference", ]
+  shifts <- c(-0.2, -0.1, 0, 0.1, 0.2)
+  replicate_estimates <- t(vapply(shifts, function(shift) {
+    inference$b + ifelse(inference$cell_id == "comparator=wl", shift, 0)
+  }, numeric(nrow(inference))))
+  colnames(replicate_estimates) <- inference$spec_id
+  boot <- structure(
+    list(estimates = replicate_estimates,
+         survival = colMeans(!is.na(replicate_estimates)),
+         n_failed = 0L, n_studies = length(unique(res_gap$data$study)),
+         seed = NULL, result = res_gap),
+    class = "mv_boot")
+
+  gap <- cell_gap(boot, "comparator=wl", "comparator=cau",
+                  measure = "options")
+  expected <- stats::quantile(0.6 + shifts, c(0.025, 0.975), names = FALSE)
+  expect_equal(gap$gap, 0.6)
+  expect_equal(gap$ci_low, expected[1])
+  expect_equal(gap$ci_high, expected[2])
+  expect_equal(gap$n_valid, 5)
+})
+
+test_that("a replicate that loses a cell is not counted for the interval", {
+  inference <- res_gap$results[res_gap$results$layer == "inference", ]
+  replicate_estimates <- rbind(inference$b, inference$b, inference$b)
+  colnames(replicate_estimates) <- inference$spec_id
+  # in the third replicate no care-as-usual specification was estimated
+  replicate_estimates[3, inference$cell_id == "comparator=cau"] <- NA
+  boot <- structure(
+    list(estimates = replicate_estimates,
+         survival = colMeans(!is.na(replicate_estimates)),
+         n_failed = 0L, n_studies = length(unique(res_gap$data$study)),
+         seed = NULL, result = res_gap),
+    class = "mv_boot")
+
+  gap <- cell_gap(boot, "comparator=wl", "comparator=cau",
+                  measure = "options")
+  expect_equal(gap$n_valid, 2)
+})
