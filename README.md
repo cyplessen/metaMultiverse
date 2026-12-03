@@ -107,6 +107,7 @@ Classify your analytical decisions to create **principled multiverses**:
 - `reml` - Restricted Maximum Likelihood
 - `pm` - Paule-Mandel
 - `hk-sj` - Hartung-Knapp interval with Sidik-Jonkman heterogeneity
+- `reml_hk_adhoc` - REML with the Knapp-Hartung interval, never narrower than the plain REML interval
 
 ### Publication Bias Correction
 - `pet-peese` - PET-PEESE
@@ -126,9 +127,11 @@ Classify your analytical decisions to create **principled multiverses**:
 Call `register_metafor_estimators()` once per session to add:
 
 - `dl` - DerSimonian-Laird
-- `dl_hksj`, `reml_hksj`, `pm_hksj` - DerSimonian-Laird, REML and Paule-Mandel with the Hartung-Knapp-Sidik-Jonkman adjustment
+- `dl_hk`, `reml_hk`, `pm_hk` - DerSimonian-Laird, REML and Paule-Mandel with the Knapp-Hartung interval (`metafor::rma(method = ..., test = "knha")`)
 
-They are not registered at load so that the default method set (all registered methods) stays the same for existing analyses.
+They are not registered at load so that the default method set (all registered methods) does not fill up with near-identical estimators.
+
+**How the Knapp-Hartung (HK) interval works.** The pooled estimate stays the same; only its standard error, interval and p-value change. The variance of the pooled estimate is rescaled by how much the studies actually scatter around it, and the interval uses a t-distribution with k - 1 degrees of freedom instead of the normal distribution. This gives honest intervals when there are few studies. When the studies agree very closely the HK interval can become narrower than the standard one; `reml_hk_adhoc` (metafor's `test = "adhoc"`) rules that out by never letting the adjustment shrink the standard error. The method is also known as HKSJ because Sidik and Jonkman described the same interval; this does not involve the Sidik-Jonkman heterogeneity estimator, which only `hk-sj` uses. The former keys `dl_hksj`, `reml_hksj` and `pm_hksj` still work with a warning. See `?register_metafor_estimators`.
 
 ---
 
@@ -228,7 +231,7 @@ d <- data.frame(
   rater = rep(c("clinician", "self"), 4)
 )
 
-register_metafor_estimators()   # adds dl, dl_hksj, reml_hksj, pm_hksj
+register_metafor_estimators()   # adds dl, dl_hk, reml_hk, pm_hk
 
 mv <- run_pre_post_multiverse(
   d,
@@ -237,7 +240,7 @@ mv <- run_pre_post_multiverse(
     es_metric = c("post_smd", "change_smd_r0.5", "smc_r0.5"),
     imputed_post_sd = "borrow"
   ),
-  ma_methods = c("reml", "dl_hksj"),
+  ma_methods = c("reml", "dl_hk"),
   dependencies = "aggregate",
   k_smallest_ma = 3
 )

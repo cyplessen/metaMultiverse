@@ -108,8 +108,13 @@ build_specification_grid <- function(config, data, strict = TRUE) {
     compat <- do.call(rbind, lapply(unique(grid$ma_method), function(m) {
       reg <- .ma_method_registry[[m]]
       if (is.null(reg)) {
-        stop("ma_method \"", m, "\" is not registered. Available: ",
-             paste(list_ma_methods(), collapse = ", "), call. = FALSE)
+        renamed <- if (m %in% names(.ma_method_deprecated)) {
+          paste0(" \"", m, "\" was renamed to \"",
+                 .ma_method_deprecated[[m]], "\".")
+        } else ""
+        stop("ma_method \"", m, "\" is not registered.", renamed,
+             " Available: ", paste(list_ma_methods(), collapse = ", "),
+             call. = FALSE)
       }
       data.frame(ma_method = m, dependency = reg$deps,
                  stringsAsFactors = FALSE)

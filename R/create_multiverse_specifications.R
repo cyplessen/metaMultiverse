@@ -100,6 +100,9 @@ create_multiverse_specifications <- function(factor_setup,
     }
   }
 
+  # Old "*_hksj" keys still work: swapped for the "*_hk" keys with a warning.
+  ma_methods <- resolve_deprecated_ma_methods(ma_methods)
+
   # Validate methods
   available_methods <- list_ma_methods()
   invalid_methods <- setdiff(ma_methods, available_methods)

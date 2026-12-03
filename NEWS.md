@@ -1,5 +1,33 @@
 # metaMultiverse (development version)
 
+## Changed default: one more estimator in the default method set
+
+* `reml_hk_adhoc` is registered when the package loads: REML with the
+  Knapp-Hartung interval (variance rescaled by the observed scatter of the
+  studies, t-distribution with k - 1 degrees of freedom), restricted so that
+  it is never narrower than the plain REML interval (metafor's
+  `test = "adhoc"`). What this changes for existing analyses:
+  `create_multiverse_specifications()` called **without** `ma_methods` uses
+  all registered methods and therefore gains one specification per
+  combination, which shifts summaries over the whole multiverse. No existing
+  estimate changes, and analyses that name their methods (including every
+  fork configuration) are unaffected. To get the previous default set, name
+  the methods or drop the new rows with `ma_method != "reml_hk_adhoc"`.
+
+## Renamed estimator keys
+
+* The on-demand keys from `register_metafor_estimators()` are now `dl_hk`,
+  `reml_hk` and `pm_hk` (before: `dl_hksj`, `reml_hksj`, `pm_hksj`), with
+  the labels "DL + HK", "REML + HK" and "PM + HK". They are, and always
+  were, exactly `metafor::rma(method = ..., test = "knha")`; the old names
+  suggested the Sidik-Jonkman heterogeneity estimator, which only the
+  built-in `hk-sj` uses. The estimates are identical.
+  `create_multiverse_specifications()` and `run_pre_post_multiverse()` still
+  accept the old keys, replace them by the new ones and warn; result tables
+  then carry the new key.
+* `?register_metafor_estimators` explains how the Knapp-Hartung interval
+  works and how the "never narrower" variant differs.
+
 Summaries under a declared measure, and an exact variance attribution. All
 defaults are unchanged: without the new arguments every existing function
 returns what it returned in 0.4.1.
