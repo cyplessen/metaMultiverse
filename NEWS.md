@@ -1,5 +1,36 @@
 # metaMultiverse (development version)
 
+## Changed default: `reml` now uses the Knapp-Hartung interval
+
+* **Intervals and p-values of `reml` change.** `reml` now reports the
+  Knapp-Hartung interval (variance rescaled by the observed scatter of the
+  studies, t-distribution with k - 1 degrees of freedom) in the variant that
+  is never narrower than the normal-theory interval (metafor's
+  `test = "adhoc"`). The normal-theory interval treats the estimated
+  heterogeneity as known and is too narrow with few studies. What changes in
+  existing analyses: for every `reml` specification, in both pipelines, `se`,
+  `ci.lb`, `ci.ub` and `pval`; intervals get wider, most clearly with few
+  studies, so some specifications are no longer significant. What does not
+  change: point estimates, `tau2`, `i2`, `k`, the specification grid and the
+  `method_label` ("REML"). Other estimators are untouched.
+* To reproduce results from 0.4.1 or earlier, call
+  `register_metafor_estimators()` and use `reml_z`, which is REML with the
+  normal-theory interval exactly as `reml` computed it before.
+
+## Renamed estimator keys
+
+* The on-demand keys from `register_metafor_estimators()` are now `dl_hk`,
+  `reml_hk` and `pm_hk` (before: `dl_hksj`, `reml_hksj`, `pm_hksj`), with
+  the labels "DL + HK", "REML + HK" and "PM + HK". They are, and always
+  were, exactly `metafor::rma(method = ..., test = "knha")`; the old names
+  suggested the Sidik-Jonkman heterogeneity estimator, which only the
+  built-in `hk-sj` uses. The estimates are identical.
+  `create_multiverse_specifications()` and `run_pre_post_multiverse()` still
+  accept the old keys, replace them by the new ones and warn; result tables
+  then carry the new key.
+* `?register_metafor_estimators` explains how the Knapp-Hartung interval
+  works and how the "never narrower" variant differs.
+
 Summaries under a declared measure, and an exact variance attribution. All
 defaults are unchanged: without the new arguments every existing function
 returns what it returned in 0.4.1.

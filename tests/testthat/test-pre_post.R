@@ -200,8 +200,8 @@ test_that("rows without a computable effect size are dropped", {
 # register_metafor_estimators()
 # ------------------------------------------------------------------------------
 
-test_that("register_metafor_estimators adds four keys that reproduce metafor::rma", {
-  keys <- c("dl", "dl_hksj", "reml_hksj", "pm_hksj")
+test_that("register_metafor_estimators adds five keys that reproduce metafor::rma", {
+  keys <- c("dl", "dl_hk", "reml_hk", "pm_hk", "reml_z")
   out <- register_metafor_estimators()
   expect_true(all(keys %in% out))
   expect_true(all(keys %in% list_ma_methods()))
@@ -209,7 +209,7 @@ test_that("register_metafor_estimators adds four keys that reproduce metafor::rm
   expect_true(all(keys %in% register_metafor_estimators()))
 
   dat <- compute_pre_post_es(pp_eight(), "post_smd")
-  fit <- .ma_method_registry[["dl_hksj"]]$fun(dat)
+  fit <- .ma_method_registry[["dl_hk"]]$fun(dat)
   ref <- metafor::rma(yi = dat$yi, vi = dat$vi, method = "DL", test = "knha",
                       control = list(stepadj = 0.5, maxiter = 2000))
   expect_s3_class(fit, "universe_result")
@@ -223,7 +223,7 @@ test_that("register_metafor_estimators adds four keys that reproduce metafor::rm
 test_that("on-demand metafor estimators fill se, tau2, i2 and k like the built-in ones", {
   register_metafor_estimators()
   dat <- compute_pre_post_es(pp_eight(), "post_smd")
-  for (key in c("dl", "dl_hksj", "reml_hksj", "pm_hksj")) {
+  for (key in c("dl", "dl_hk", "reml_hk", "pm_hk", "reml_z")) {
     fit <- .ma_method_registry[[key]]$fun(dat)
     expect_s3_class(fit, "universe_result")
     expect_false(is.na(fit$se), info = key)
@@ -240,6 +240,102 @@ test_that("on-demand metafor estimators fill se, tau2, i2 and k like the built-i
   expect_equal(fit$i2, ref$I2)
 })
 
+test_that("the *_hk keys are exactly metafor's tau2 estimator + Knapp-Hartung", {
+  # The keys promise "tau2 estimator + HK interval" and nothing else, so each
+  # one must reproduce metafor::rma(method = ..., test = "knha") to the digit.
+  register_metafor_estimators()
+  dat <- compute_pre_post_es(pp_eight(), "post_smd")
+  tau2_methods <- c(dl_hk = "DL", reml_hk = "REML", pm_hk = "PM")
+  for (key in names(tau2_methods)) {
+    fit <- .ma_method_registry[[key]]$fun(dat)
+    ref <- metafor::rma(yi = dat$yi, vi = dat$vi,
+                        method = tau2_methods[[key]], test = "knha")
+    # 1e-4: the registered estimators pass convergence settings (smaller
+    # steps, more iterations) to metafor, so the iterative tau2 estimates
+    # agree with a plain call to within the convergence threshold.
+    expect_equal(fit$b, as.numeric(ref$b), tolerance = 1e-4, info = key)
+    expect_equal(fit$se, ref$se, tolerance = 1e-4, info = key)
+    expect_equal(fit$ci.lb, ref$ci.lb, tolerance = 1e-4, info = key)
+    expect_equal(fit$ci.ub, ref$ci.ub, tolerance = 1e-4, info = key)
+    expect_equal(fit$pval, ref$pval, tolerance = 1e-4, info = key)
+    expect_equal(fit$tau2, ref$tau2, tolerance = 1e-4, info = key)
+  }
+})
+
+test_that("the Knapp-Hartung interval follows the textbook formula", {
+  # Worked by hand: variance of the pooled estimate rescaled by
+  # q = sum(w * (y - mu)^2) / (k - 1), then a t-interval with k - 1 df.
+  register_metafor_estimators()
+  dat <- compute_pre_post_es(pp_eight(), "post_smd")
+  fit <- .ma_method_registry[["reml_hk"]]$fun(dat)
+  w <- 1 / (dat$vi + fit$tau2)
+  mu <- sum(w * dat$yi) / sum(w)
+  k <- nrow(dat)
+  q <- sum(w * (dat$yi - mu)^2) / (k - 1)
+  se_hk <- sqrt(q / sum(w))
+  expect_equal(fit$b, mu, tolerance = 1e-6)
+  expect_equal(fit$se, se_hk, tolerance = 1e-6)
+  expect_equal(fit$ci.lb, mu - stats::qt(0.975, k - 1) * se_hk, tolerance = 1e-6)
+  expect_equal(fit$ci.ub, mu + stats::qt(0.975, k - 1) * se_hk, tolerance = 1e-6)
+})
+
+test_that("reml uses the Knapp-Hartung interval and is never narrower than reml_z", {
+  register_metafor_estimators()
+  expect_false("reml_hk_adhoc" %in% list_ma_methods())
+  fit <- function(key, data) .ma_method_registry[[key]]$fun(data)
+  width <- function(x) x$ci.ub - x$ci.lb
+
+  # Simulated studies that agree more closely than their sampling variances
+  # predict: here q < 1, so the plain Knapp-Hartung standard error is smaller
+  # than the normal-theory one and the restriction has to step in.
+  agree <- data.frame(yi = c(0.30, 0.31, 0.29, 0.30, 0.32, 0.28),
+                      vi = rep(0.04, 6))
+  ref <- metafor::rma(yi = agree$yi, vi = agree$vi, method = "REML", test = "adhoc")
+  ref_z <- metafor::rma(yi = agree$yi, vi = agree$vi, method = "REML", test = "z")
+  expect_equal(fit("reml", agree)$b, as.numeric(ref$b), tolerance = 1e-6)
+  expect_equal(fit("reml", agree)$ci.lb, ref$ci.lb, tolerance = 1e-6)
+  expect_equal(fit("reml", agree)$ci.ub, ref$ci.ub, tolerance = 1e-6)
+  expect_equal(fit("reml_z", agree)$ci.lb, ref_z$ci.lb, tolerance = 1e-6)
+  expect_equal(fit("reml_z", agree)$ci.ub, ref_z$ci.ub, tolerance = 1e-6)
+  expect_lt(fit("reml_hk", agree)$se, fit("reml_z", agree)$se)
+  expect_equal(fit("reml", agree)$se, fit("reml_z", agree)$se, tolerance = 1e-6)
+  expect_gt(width(fit("reml", agree)), width(fit("reml_z", agree)))
+
+  # Heterogeneous studies with unequal precision: whichever way the
+  # Knapp-Hartung adjustment goes, reml takes the larger standard error.
+  scatter <- data.frame(yi = c(-0.20, 0.90, 0.10, 0.70, -0.10, 0.60),
+                        vi = c(0.02, 0.10, 0.04, 0.15, 0.03, 0.08))
+  expect_equal(fit("reml", scatter)$se,
+               max(fit("reml_hk", scatter)$se, fit("reml_z", scatter)$se),
+               tolerance = 1e-6)
+  expect_gt(width(fit("reml", scatter)), width(fit("reml_z", scatter)))
+
+  # The point estimate and tau2 do not depend on the interval.
+  expect_equal(fit("reml", scatter)$b, fit("reml_z", scatter)$b, tolerance = 1e-8)
+  expect_equal(fit("reml", scatter)$tau2, fit("reml_z", scatter)$tau2, tolerance = 1e-8)
+})
+
+test_that("the old *_hksj keys still run, with a warning, under the new names", {
+  register_metafor_estimators()
+  expect_warning(
+    keys <- resolve_deprecated_ma_methods(c("reml", "dl_hksj", "reml_hksj", "pm_hksj")),
+    "deprecated"
+  )
+  expect_equal(keys, c("reml", "dl_hk", "reml_hk", "pm_hk"))
+  expect_silent(resolve_deprecated_ma_methods(c("reml", "dl_hk")))
+
+  expect_warning(
+    mv <- run_pre_post_multiverse(
+      pp_eight(), which_factors = list(rater = "rater|E"),
+      es_grid = data.frame(es_metric = "post_smd", imputed_post_sd = "borrow"),
+      ma_methods = c("reml", "dl_hksj"), dependencies = "aggregate",
+      k_smallest_ma = 3, verbose = FALSE
+    ),
+    "deprecated"
+  )
+  expect_setequal(unique(mv$results$ma_method), c("reml", "dl_hk"))
+})
+
 # ------------------------------------------------------------------------------
 # run_pre_post_multiverse()
 # ------------------------------------------------------------------------------
@@ -249,12 +345,12 @@ test_that("run_pre_post_multiverse stacks variants and returns character factors
   mv <- run_pre_post_multiverse(
     pp_eight(), which_factors = list(rater = "rater|E"),
     es_grid = data.frame(es_metric = c("post_smd", "smc_r0.5"), imputed_post_sd = "borrow"),
-    ma_methods = c("reml", "dl_hksj"), dependencies = "aggregate",
+    ma_methods = c("reml", "dl_hk"), dependencies = "aggregate",
     k_smallest_ma = 3, verbose = FALSE
   )
   expect_s3_class(mv$results, "data.frame")
   expect_setequal(unique(mv$results$es_metric), c("post_smd", "smc_r0.5"))
-  expect_setequal(unique(mv$results$ma_method), c("reml", "dl_hksj"))
+  expect_setequal(unique(mv$results$ma_method), c("reml", "dl_hk"))
   expect_true("rater" %in% names(mv$results))
   expect_false("wf_1" %in% names(mv$results))
   expect_type(mv$results$rater, "character")
@@ -370,7 +466,7 @@ test_that("plot_spec_curve and plot_voe plot the stacked results of the run_pre_
   register_metafor_estimators()
   mv <- run_pre_post_multiverse(
     pp_eight(), which_factors = list(rater = "rater|E"),
-    ma_methods = c("reml", "dl_hksj"), dependencies = "aggregate",
+    ma_methods = c("reml", "dl_hk"), dependencies = "aggregate",
     k_smallest_ma = 3, verbose = FALSE
   )
   expect_s3_class(mv, "pre_post_multiverse")

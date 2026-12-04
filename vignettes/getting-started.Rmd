@@ -248,11 +248,11 @@ print(list_ma_methods())
 ```
 
 Methods include:
-- **Standard**: FE, REML, Paule-Mandel, Hartung-Knapp/Sidik-Jonkman
+- **Standard**: FE, REML (with the Knapp-Hartung interval, never narrower than the normal-theory interval), Paule-Mandel, Hartung-Knapp/Sidik-Jonkman
 - **Bias correction**: PET-PEESE, p-uniform*, UWLS, WAAP
 - **Dependency modeling**: Three-level, RVE
 - **Bayesian**: bayesmeta (optional, slow)
-- **On demand**: `register_metafor_estimators()` adds DerSimonian-Laird (`dl`) and the Hartung-Knapp-Sidik-Jonkman variants `dl_hksj`, `reml_hksj`, `pm_hksj`
+- **On demand**: `register_metafor_estimators()` adds DerSimonian-Laird (`dl`) and the Knapp-Hartung variants `dl_hk`, `reml_hk`, `pm_hk` and REML with the normal-theory interval (`reml_z`) (how the interval works: `?register_metafor_estimators`)
 
 ### Dependency Strategies
 
@@ -434,7 +434,7 @@ d <- data.frame(
 head(compute_pre_post_es(d, "change_smd_r0.5")[, c("study", "yi", "vi")], 3)
 
 # The metric as a factor: one run per row of es_grid, results stacked
-register_metafor_estimators()   # adds dl, dl_hksj, reml_hksj, pm_hksj
+register_metafor_estimators()   # adds dl, dl_hk, reml_hk, pm_hk, reml_z
 mv <- run_pre_post_multiverse(
   d,
   which_factors = list(rater = "rater|E"),
@@ -442,7 +442,7 @@ mv <- run_pre_post_multiverse(
     es_metric = c("post_smd", "change_smd_r0.5", "smc_r0.5"),
     imputed_post_sd = "borrow"
   ),
-  ma_methods = c("reml", "dl_hksj"),
+  ma_methods = c("reml", "dl_hk"),
   dependencies = "aggregate",
   k_smallest_ma = 3,
   verbose = FALSE

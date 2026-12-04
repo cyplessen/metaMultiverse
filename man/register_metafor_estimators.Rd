@@ -2,7 +2,7 @@
 % Please edit documentation in R/pre_post_effect_sizes.R
 \name{register_metafor_estimators}
 \alias{register_metafor_estimators}
-\title{Register DerSimonian-Laird and Hartung-Knapp estimators}
+\title{Register DerSimonian-Laird and Knapp-Hartung estimators}
 \usage{
 register_metafor_estimators()
 }
@@ -10,41 +10,91 @@ register_metafor_estimators()
 Invisibly, \code{\link{list_ma_methods}()} after registration.
 }
 \description{
-Adds four metafor-based random-effects estimators to the estimator
+Adds five metafor-based random-effects estimators to the estimator
 registry so that they can be named in \code{ma_methods}:
 \describe{
   \item{\code{"dl"}}{DerSimonian-Laird with the usual normal-theory
     (z) confidence interval.}
-  \item{\code{"dl_hksj"}}{DerSimonian-Laird with the Hartung-Knapp-Sidik-Jonkman
-    adjustment (metafor's \code{test = "knha"}: t-distribution with the
-    Knapp-Hartung variance).}
-  \item{\code{"reml_hksj"}}{REML with the Hartung-Knapp-Sidik-Jonkman
-    adjustment.}
-  \item{\code{"pm_hksj"}}{Paule-Mandel with the Hartung-Knapp-Sidik-Jonkman
-    adjustment.}
+  \item{\code{"dl_hk"}}{DerSimonian-Laird tau-squared with the
+    Knapp-Hartung interval: \code{metafor::rma(method = "DL", test = "knha")}.}
+  \item{\code{"reml_hk"}}{REML tau-squared with the Knapp-Hartung interval:
+    \code{metafor::rma(method = "REML", test = "knha")}.}
+  \item{\code{"pm_hk"}}{Paule-Mandel tau-squared with the Knapp-Hartung
+    interval: \code{metafor::rma(method = "PM", test = "knha")}.}
+  \item{\code{"reml_z"}}{REML tau-squared with the normal-theory (z)
+    interval: \code{metafor::rma(method = "REML", test = "z")}. This is
+    what \code{"reml"} computed up to version 0.4.1.}
 }
-All four accept the \code{"aggregate"}, \code{"select_min"} and
+All five accept the \code{"aggregate"}, \code{"select_min"} and
 \code{"select_max"} dependency strategies.
 }
 \details{
-These estimators are \emph{not} registered when the package loads, so that
-the default method set used by \code{\link{create_multiverse_specifications}}
-(all registered methods) is unchanged for existing analyses. Call this
-function once per session before naming any of the four keys in
-\code{ma_methods}; calling it again is harmless.
-
-The package's built-in \code{"hk-sj"} method is the Hartung-Knapp interval
-with a Sidik-Jonkman tau-squared estimate (via the meta package); the
-\code{*_hksj} keys registered here pair the same interval with the
-DerSimonian-Laird, REML or Paule-Mandel tau-squared estimate instead.
+These five are \emph{not} registered when the package loads, so that the
+default method set used by \code{\link{create_multiverse_specifications}}
+(all registered methods) does not fill up with near-identical estimators.
+Call this function once per session before naming any of the five keys in
+\code{ma_methods}; calling it again is harmless. The built-in
+\code{"reml"} already uses a Knapp-Hartung interval (see below).
 }
+\section{How the Knapp-Hartung interval works}{
+
+The point estimate is the ordinary random-effects estimate; only the
+standard error, the interval and the p-value change. The usual interval
+treats the estimated tau-squared as if it were known and uses a normal
+distribution, which makes it too narrow when there are few studies. The
+Knapp-Hartung interval does two things instead:
+\enumerate{
+  \item It rescales the variance of the pooled estimate by
+    \eqn{q = \sum w_i (y_i - \hat\mu)^2 / (k - 1)}, with the random-effects
+    weights \eqn{w_i = 1 / (v_i + \hat\tau^2)}. \eqn{q} measures how much
+    the studies actually scatter around the pooled estimate relative to
+    what the model expects.
+  \item It uses a t-distribution with \eqn{k - 1} degrees of freedom
+    instead of the normal distribution.
+}
+The method is often called HKSJ (Hartung-Knapp-Sidik-Jonkman) because
+Sidik and Jonkman described the same interval. That name does not mean
+that the Sidik-Jonkman tau-squared estimator is used, which is why the keys
+here end in \code{_hk}.
+
+When the studies happen to agree closely, \eqn{q} falls below 1 and the
+Knapp-Hartung interval can be \emph{narrower} than the usual one, which
+few people intend. The built-in \code{"reml"} therefore uses metafor's
+\code{test = "adhoc"}, which takes \eqn{\max(1, q)}: the adjustment may
+widen the standard error but never shrink it, and with the t-distribution
+the interval is never narrower than the normal-theory interval
+(\code{"reml_z"}). \code{"reml_hk"} is the unrestricted version.
+
+The built-in \code{"hk-sj"} method is a different estimator: the
+Knapp-Hartung interval with a Sidik-Jonkman tau-squared estimate (via the
+meta package).
+}
+
+\section{Renamed keys}{
+
+Up to version 0.4.1 the keys were \code{"dl_hksj"}, \code{"reml_hksj"} and
+\code{"pm_hksj"}. The estimators are unchanged.
+\code{\link{create_multiverse_specifications}} and
+\code{\link{run_pre_post_multiverse}} still accept the old keys, replace
+them by the new ones and warn.
+}
+
 \examples{
 register_metafor_estimators()
-all(c("dl", "dl_hksj", "reml_hksj", "pm_hksj") \%in\% list_ma_methods())
+all(c("dl", "dl_hk", "reml_hk", "pm_hk", "reml_z") \%in\% list_ma_methods())
 }
 \references{
+Knapp, G., & Hartung, J. (2003). Improved tests for a random effects
+meta-regression with a single covariate. Statistics in Medicine, 22(17),
+2693-2710. \doi{10.1002/sim.1482}
+
 IntHout, J., Ioannidis, J. P. A., & Borm, G. F. (2014). The Hartung-Knapp-Sidik-Jonkman
 method for random effects meta-analysis is straightforward and considerably
 outperforms the standard DerSimonian-Laird method. BMC Medical Research
 Methodology, 14, 25. \doi{10.1186/1471-2288-14-25}
+
+Jackson, D., Law, M., Ruecker, G., & Schwarzer, G. (2017). The Hartung-Knapp
+modification for random-effects meta-analysis: A useful refinement but are
+there any residual concerns? Statistics in Medicine, 36(25), 3923-3934.
+\doi{10.1002/sim.7411}
 }

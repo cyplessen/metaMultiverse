@@ -121,6 +121,7 @@ test_that("the full-set REML specification reproduces metafor on aggregated data
     yi = by_hand_data$yi,
     vi = by_hand_data$vi,
     method = "REML",
+    test = "adhoc",
     control = list(stepadj = 0.5, maxiter = 2000)
   )
 
