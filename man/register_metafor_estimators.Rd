@@ -10,7 +10,7 @@ register_metafor_estimators()
 Invisibly, \code{\link{list_ma_methods}()} after registration.
 }
 \description{
-Adds four metafor-based random-effects estimators to the estimator
+Adds five metafor-based random-effects estimators to the estimator
 registry so that they can be named in \code{ma_methods}:
 \describe{
   \item{\code{"dl"}}{DerSimonian-Laird with the usual normal-theory
@@ -21,17 +21,20 @@ registry so that they can be named in \code{ma_methods}:
     \code{metafor::rma(method = "REML", test = "knha")}.}
   \item{\code{"pm_hk"}}{Paule-Mandel tau-squared with the Knapp-Hartung
     interval: \code{metafor::rma(method = "PM", test = "knha")}.}
+  \item{\code{"reml_z"}}{REML tau-squared with the normal-theory (z)
+    interval: \code{metafor::rma(method = "REML", test = "z")}. This is
+    what \code{"reml"} computed up to version 0.4.1.}
 }
-All four accept the \code{"aggregate"}, \code{"select_min"} and
+All five accept the \code{"aggregate"}, \code{"select_min"} and
 \code{"select_max"} dependency strategies.
 }
 \details{
-These four are \emph{not} registered when the package loads, so that the
+These five are \emph{not} registered when the package loads, so that the
 default method set used by \code{\link{create_multiverse_specifications}}
 (all registered methods) does not fill up with near-identical estimators.
-Call this function once per session before naming any of the four keys in
-\code{ma_methods}; calling it again is harmless. One Knapp-Hartung
-estimator, \code{"reml_hk_adhoc"}, is registered at load (see below).
+Call this function once per session before naming any of the five keys in
+\code{ma_methods}; calling it again is harmless. The built-in
+\code{"reml"} already uses a Knapp-Hartung interval (see below).
 }
 \section{How the Knapp-Hartung interval works}{
 
@@ -56,11 +59,11 @@ here end in \code{_hk}.
 
 When the studies happen to agree closely, \eqn{q} falls below 1 and the
 Knapp-Hartung interval can be \emph{narrower} than the usual one, which
-few people intend. \code{"reml_hk_adhoc"} (metafor's
-\code{test = "adhoc"}) therefore uses \eqn{\max(1, q)}: the adjustment may
+few people intend. The built-in \code{"reml"} therefore uses metafor's
+\code{test = "adhoc"}, which takes \eqn{\max(1, q)}: the adjustment may
 widen the standard error but never shrink it, and with the t-distribution
-the interval is never narrower than the plain REML interval. This key is
-registered when the package loads.
+the interval is never narrower than the normal-theory interval
+(\code{"reml_z"}). \code{"reml_hk"} is the unrestricted version.
 
 The built-in \code{"hk-sj"} method is a different estimator: the
 Knapp-Hartung interval with a Sidik-Jonkman tau-squared estimate (via the
@@ -78,7 +81,7 @@ them by the new ones and warn.
 
 \examples{
 register_metafor_estimators()
-all(c("dl", "dl_hk", "reml_hk", "pm_hk") \%in\% list_ma_methods())
+all(c("dl", "dl_hk", "reml_hk", "pm_hk", "reml_z") \%in\% list_ma_methods())
 }
 \references{
 Knapp, G., & Hartung, J. (2003). Improved tests for a random effects

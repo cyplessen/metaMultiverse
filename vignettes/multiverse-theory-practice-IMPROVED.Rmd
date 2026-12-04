@@ -358,7 +358,7 @@ for (method in methods) {
 }
 ```
 
-`reml_hk_adhoc` is REML with the Knapp-Hartung interval: the variance of the pooled estimate is rescaled by the observed scatter of the studies and the interval uses a t-distribution, with the restriction that it is never narrower than the plain REML interval. DerSimonian-Laird and the unrestricted Knapp-Hartung variants of DL, REML and Paule-Mandel are available on demand: `register_metafor_estimators()` adds `dl`, `dl_hk`, `reml_hk` and `pm_hk` to this list for the current session.
+`reml` is REML with the Knapp-Hartung interval: the variance of the pooled estimate is rescaled by the observed scatter of the studies and the interval uses a t-distribution, with the restriction that it is never narrower than the normal-theory interval. DerSimonian-Laird, the unrestricted Knapp-Hartung variants of DL, REML and Paule-Mandel, and REML with the normal-theory interval are available on demand: `register_metafor_estimators()` adds `dl`, `dl_hk`, `reml_hk`, `pm_hk` and `reml_z` to this list for the current session.
 
 ---
 

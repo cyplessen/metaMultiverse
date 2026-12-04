@@ -312,7 +312,7 @@ test_that("an ignored-dependency override reproduces metafor on all effect sizes
 
   # by hand: REML on every effect size, no aggregation within study
   by_hand <- metafor::rma(
-    yi = sim2$yi, vi = sim2$vi, method = "REML",
+    yi = sim2$yi, vi = sim2$vi, method = "REML", test = "adhoc",
     control = list(stepadj = 0.5, maxiter = 2000)
   )
   expect_equal(ignored_row$b, as.numeric(by_hand$b), tolerance = 1e-10)

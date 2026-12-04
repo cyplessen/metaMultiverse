@@ -4,14 +4,6 @@
   register_ma_method("reml", fit_reml, dependencies = c("select_max", "select_min", "aggregate"))
   register_ma_method("pm", fit_pm, dependencies = c("select_max", "select_min", "aggregate"))
   register_ma_method("hk-sj", fit_hk_sj, dependencies = c("select_max", "select_min", "aggregate"))
-  # REML with the Knapp-Hartung interval, restricted so that it is never
-  # narrower than the plain REML interval (metafor's test = "adhoc"). It is
-  # the only Knapp-Hartung variant registered at load; the unrestricted ones
-  # come from register_metafor_estimators(), so that the default method set
-  # does not fill up with near-identical estimators.
-  register_ma_method("reml_hk_adhoc",
-                     make_metafor_estimator("REML", "adhoc", "REML + HK (ad hoc)"),
-                     dependencies = c("select_max", "select_min", "aggregate"))
 
   # Bias methods
   register_ma_method("pet-peese", fit_pet.peese, dependencies = c("select_max", "select_min", "aggregate"))

@@ -291,8 +291,6 @@ test_that("all registered methods have corresponding functions", {
     "reml" = "fit_reml",
     "pm" = "fit_pm",
     "hk-sj" = "fit_hk_sj",
-    # "reml_hk_adhoc" is built by make_metafor_estimator(), not a fit_*
-    # function, so it is left unmapped on purpose.
 
     # Bias methods
     "pet-peese" = "fit_pet.peese",

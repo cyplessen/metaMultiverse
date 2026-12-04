@@ -56,7 +56,7 @@ test_that("fe, reml and pm reproduce metafor for se, tau2, i2 and k", {
   d <- ef_single()
   refs <- list(
     fe   = metafor::rma(yi = d$yi, vi = d$vi, method = "FE"),
-    reml = metafor::rma(yi = d$yi, vi = d$vi, method = "REML",
+    reml = metafor::rma(yi = d$yi, vi = d$vi, method = "REML", test = "adhoc",
                         control = list(stepadj = 0.5, maxiter = 2000)),
     pm   = metafor::rma(yi = d$yi, vi = d$vi, method = "PM", test = "z")
   )

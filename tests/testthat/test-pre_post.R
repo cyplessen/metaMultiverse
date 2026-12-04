@@ -200,8 +200,8 @@ test_that("rows without a computable effect size are dropped", {
 # register_metafor_estimators()
 # ------------------------------------------------------------------------------
 
-test_that("register_metafor_estimators adds four keys that reproduce metafor::rma", {
-  keys <- c("dl", "dl_hk", "reml_hk", "pm_hk")
+test_that("register_metafor_estimators adds five keys that reproduce metafor::rma", {
+  keys <- c("dl", "dl_hk", "reml_hk", "pm_hk", "reml_z")
   out <- register_metafor_estimators()
   expect_true(all(keys %in% out))
   expect_true(all(keys %in% list_ma_methods()))
@@ -223,7 +223,7 @@ test_that("register_metafor_estimators adds four keys that reproduce metafor::rm
 test_that("on-demand metafor estimators fill se, tau2, i2 and k like the built-in ones", {
   register_metafor_estimators()
   dat <- compute_pre_post_es(pp_eight(), "post_smd")
-  for (key in c("dl", "dl_hk", "reml_hk", "pm_hk")) {
+  for (key in c("dl", "dl_hk", "reml_hk", "pm_hk", "reml_z")) {
     fit <- .ma_method_registry[[key]]$fun(dat)
     expect_s3_class(fit, "universe_result")
     expect_false(is.na(fit$se), info = key)
@@ -279,37 +279,40 @@ test_that("the Knapp-Hartung interval follows the textbook formula", {
   expect_equal(fit$ci.ub, mu + stats::qt(0.975, k - 1) * se_hk, tolerance = 1e-6)
 })
 
-test_that("reml_hk_adhoc is registered at load and is never narrower than REML", {
-  expect_true("reml_hk_adhoc" %in% list_ma_methods())
+test_that("reml uses the Knapp-Hartung interval and is never narrower than reml_z", {
   register_metafor_estimators()
+  expect_false("reml_hk_adhoc" %in% list_ma_methods())
+  fit <- function(key, data) .ma_method_registry[[key]]$fun(data)
+  width <- function(x) x$ci.ub - x$ci.lb
 
   # Simulated studies that agree more closely than their sampling variances
   # predict: here q < 1, so the plain Knapp-Hartung standard error is smaller
-  # than the REML one and the ad hoc variant has to step in.
+  # than the normal-theory one and the restriction has to step in.
   agree <- data.frame(yi = c(0.30, 0.31, 0.29, 0.30, 0.32, 0.28),
                       vi = rep(0.04, 6))
-  reml <- .ma_method_registry[["reml"]]$fun(agree)
-  hk <- .ma_method_registry[["reml_hk"]]$fun(agree)
-  adhoc <- .ma_method_registry[["reml_hk_adhoc"]]$fun(agree)
   ref <- metafor::rma(yi = agree$yi, vi = agree$vi, method = "REML", test = "adhoc")
-  expect_equal(adhoc$b, as.numeric(ref$b), tolerance = 1e-6)
-  expect_equal(adhoc$ci.lb, ref$ci.lb, tolerance = 1e-6)
-  expect_equal(adhoc$ci.ub, ref$ci.ub, tolerance = 1e-6)
-  expect_lt(hk$se, reml$se)
-  expect_equal(adhoc$se, reml$se, tolerance = 1e-6)
-  expect_gte(adhoc$ci.ub - adhoc$ci.lb, reml$ci.ub - reml$ci.lb)
+  ref_z <- metafor::rma(yi = agree$yi, vi = agree$vi, method = "REML", test = "z")
+  expect_equal(fit("reml", agree)$b, as.numeric(ref$b), tolerance = 1e-6)
+  expect_equal(fit("reml", agree)$ci.lb, ref$ci.lb, tolerance = 1e-6)
+  expect_equal(fit("reml", agree)$ci.ub, ref$ci.ub, tolerance = 1e-6)
+  expect_equal(fit("reml_z", agree)$ci.lb, ref_z$ci.lb, tolerance = 1e-6)
+  expect_equal(fit("reml_z", agree)$ci.ub, ref_z$ci.ub, tolerance = 1e-6)
+  expect_lt(fit("reml_hk", agree)$se, fit("reml_z", agree)$se)
+  expect_equal(fit("reml", agree)$se, fit("reml_z", agree)$se, tolerance = 1e-6)
+  expect_gt(width(fit("reml", agree)), width(fit("reml_z", agree)))
 
-  # Studies that scatter more than expected: q > 1, and the ad hoc variant
-  # is the plain Knapp-Hartung interval.
-  dat <- compute_pre_post_es(pp_eight(), "post_smd")
-  hk <- .ma_method_registry[["reml_hk"]]$fun(dat)
-  adhoc <- .ma_method_registry[["reml_hk_adhoc"]]$fun(dat)
-  reml <- .ma_method_registry[["reml"]]$fun(dat)
-  if (hk$se >= reml$se) {
-    expect_equal(adhoc$ci.lb, hk$ci.lb, tolerance = 1e-6)
-    expect_equal(adhoc$ci.ub, hk$ci.ub, tolerance = 1e-6)
-  }
-  expect_gte(adhoc$ci.ub - adhoc$ci.lb, reml$ci.ub - reml$ci.lb)
+  # Heterogeneous studies with unequal precision: whichever way the
+  # Knapp-Hartung adjustment goes, reml takes the larger standard error.
+  scatter <- data.frame(yi = c(-0.20, 0.90, 0.10, 0.70, -0.10, 0.60),
+                        vi = c(0.02, 0.10, 0.04, 0.15, 0.03, 0.08))
+  expect_equal(fit("reml", scatter)$se,
+               max(fit("reml_hk", scatter)$se, fit("reml_z", scatter)$se),
+               tolerance = 1e-6)
+  expect_gt(width(fit("reml", scatter)), width(fit("reml_z", scatter)))
+
+  # The point estimate and tau2 do not depend on the interval.
+  expect_equal(fit("reml", scatter)$b, fit("reml_z", scatter)$b, tolerance = 1e-8)
+  expect_equal(fit("reml", scatter)$tau2, fit("reml_z", scatter)$tau2, tolerance = 1e-8)
 })
 
 test_that("the old *_hksj keys still run, with a warning, under the new names", {

@@ -1,18 +1,21 @@
 # metaMultiverse (development version)
 
-## Changed default: one more estimator in the default method set
+## Changed default: `reml` now uses the Knapp-Hartung interval
 
-* `reml_hk_adhoc` is registered when the package loads: REML with the
+* **Intervals and p-values of `reml` change.** `reml` now reports the
   Knapp-Hartung interval (variance rescaled by the observed scatter of the
-  studies, t-distribution with k - 1 degrees of freedom), restricted so that
-  it is never narrower than the plain REML interval (metafor's
-  `test = "adhoc"`). What this changes for existing analyses:
-  `create_multiverse_specifications()` called **without** `ma_methods` uses
-  all registered methods and therefore gains one specification per
-  combination, which shifts summaries over the whole multiverse. No existing
-  estimate changes, and analyses that name their methods (including every
-  fork configuration) are unaffected. To get the previous default set, name
-  the methods or drop the new rows with `ma_method != "reml_hk_adhoc"`.
+  studies, t-distribution with k - 1 degrees of freedom) in the variant that
+  is never narrower than the normal-theory interval (metafor's
+  `test = "adhoc"`). The normal-theory interval treats the estimated
+  heterogeneity as known and is too narrow with few studies. What changes in
+  existing analyses: for every `reml` specification, in both pipelines, `se`,
+  `ci.lb`, `ci.ub` and `pval`; intervals get wider, most clearly with few
+  studies, so some specifications are no longer significant. What does not
+  change: point estimates, `tau2`, `i2`, `k`, the specification grid and the
+  `method_label` ("REML"). Other estimators are untouched.
+* To reproduce results from 0.4.1 or earlier, call
+  `register_metafor_estimators()` and use `reml_z`, which is REML with the
+  normal-theory interval exactly as `reml` computed it before.
 
 ## Renamed estimator keys
 
