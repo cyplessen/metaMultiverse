@@ -2,7 +2,7 @@
 % Please edit documentation in R/helpers_estimators.R
 \name{fit_reml}
 \alias{fit_reml}
-\title{Random Effects Meta-Analysis (REML)}
+\title{Random Effects Meta-Analysis (REML with the Knapp-Hartung interval)}
 \usage{
 fit_reml(data)
 }
@@ -14,12 +14,22 @@ A universe_result object with estimate, confidence interval, and p-value
 }
 \description{
 Conducts random effects meta-analysis using Restricted Maximum Likelihood (REML)
-for between-study variance estimation. Accounts for heterogeneity between studies.
+for between-study variance estimation, with the Knapp-Hartung confidence
+interval. Accounts for heterogeneity between studies.
 }
 \details{
 Uses REML estimation with adjusted step size (0.5) and increased iterations (2000)
 for improved convergence. REML is generally preferred over method-of-moments
 estimators as it produces less biased estimates of \eqn{\tau^2}.
+
+The standard error, interval and p-value use the Knapp-Hartung method in
+the variant that is never narrower than the normal-theory interval
+(metafor's \code{test = "adhoc"}); see
+\code{\link{register_metafor_estimators}} for how it works. The point
+estimate, \eqn{\tau^2} and \eqn{I^2} are those of plain REML. Up to
+version 0.4.1 this estimator used the normal-theory (z) interval, which is
+still available as \code{"reml_z"} after
+\code{register_metafor_estimators()}.
 }
 \references{
 Harrer, M., Cuijpers, P., Furukawa, T.A., & Ebert, D.D. (2021).

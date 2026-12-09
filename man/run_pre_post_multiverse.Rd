@@ -119,7 +119,7 @@ d <- data.frame(
 register_metafor_estimators()
 mv <- run_pre_post_multiverse(
   d, which_factors = list(rater = "rater|E"),
-  ma_methods = c("reml", "dl_hksj"), dependencies = "aggregate",
+  ma_methods = c("reml", "dl_hk"), dependencies = "aggregate",
   k_smallest_ma = 3, verbose = FALSE
 )
 head(mv$results[, c("es_metric", "rater", "ma_method", "b", "k_studies")])

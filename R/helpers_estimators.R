@@ -58,10 +58,11 @@ fit_fe <- function(data) safe_call({
   out
 }, method_name = "Fixed Effects")
 
-#' Random Effects Meta-Analysis (REML)
+#' Random Effects Meta-Analysis (REML with the Knapp-Hartung interval)
 #'
 #' Conducts random effects meta-analysis using Restricted Maximum Likelihood (REML)
-#' for between-study variance estimation. Accounts for heterogeneity between studies.
+#' for between-study variance estimation, with the Knapp-Hartung confidence
+#' interval. Accounts for heterogeneity between studies.
 #'
 #' @param data Data frame containing yi (effect sizes) and vi (variances)
 #' @return A universe_result object with estimate, confidence interval, and p-value
@@ -70,18 +71,35 @@ fit_fe <- function(data) safe_call({
 #' for improved convergence. REML is generally preferred over method-of-moments
 #' estimators as it produces less biased estimates of \eqn{\tau^2}.
 #'
+#' The standard error, interval and p-value use the Knapp-Hartung method in
+#' the variant that is never narrower than the normal-theory interval
+#' (metafor's \code{test = "adhoc"}); see
+#' \code{\link{register_metafor_estimators}} for how it works. The point
+#' estimate, \eqn{\tau^2} and \eqn{I^2} are those of plain REML. Up to
+#' version 0.4.1 this estimator used the normal-theory (z) interval, which is
+#' still available as \code{"reml_z"} after
+#' \code{register_metafor_estimators()}.
+#'
 #' @references
 #' Harrer, M., Cuijpers, P., Furukawa, T.A., & Ebert, D.D. (2021).
 #' Doing Meta-Analysis with R: A Hands-On Guide. Chapter 4.2.1.
 #' https://bookdown.org/MathiasHarrer/Doing_Meta_Analysis_in_R/pooling-es.html#reml
 #' @keywords internal
 fit_reml <- function(data) safe_call({
+  # Fork: which interval goes with REML. The normal-theory (z) interval treats
+  # the estimated tau2 as known and is too narrow with few studies, so the
+  # default is Knapp-Hartung. test = "adhoc" over test = "knha": plain
+  # Knapp-Hartung can come out narrower than the z interval when the studies
+  # agree closely; "adhoc" never does. The z interval remains as "reml_z".
   mod <- metafor::rma(yi = data$yi, vi = data$vi, method = "REML",
+                      test = "adhoc",
                       control = list(stepadj = 0.5, maxiter = 2000))
   out <- new_universe_result(mod$b, mod$ci.lb, mod$ci.ub, mod$pval,
                              se = mod$se, tau2 = mod$tau2, i2 = mod$I2,
                              k = mod$k, convergence = isTRUE(mod$converged) ||
                                is.null(mod$converged))
+  # The label stays "REML" so that the method_label column of existing
+  # result tables keeps its value.
   attr(out, "method") <- "REML"
   out
 }, method_name = "REML")
