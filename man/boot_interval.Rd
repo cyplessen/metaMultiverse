@@ -4,7 +4,14 @@
 \alias{boot_interval}
 \title{Interval and bias-corrected value for any summary of a multiverse}
 \usage{
-boot_interval(boot, statistic, level = 0.95, type = c("basic", "percentile"))
+boot_interval(
+  boot,
+  statistic,
+  level = 0.95,
+  type = c("basic", "percentile"),
+  bounds = c(-Inf, Inf),
+  min_valid = 0.9
+)
 }
 \arguments{
 \item{boot}{An \code{mv_boot} from \code{\link{bootstrap_multiverse}}.}
@@ -16,11 +23,17 @@ example because a cell vanished) contributes \code{NA}.}
 \item{level}{Confidence level.}
 
 \item{type}{\code{"basic"} or \code{"percentile"}.}
+
+\item{bounds}{Lowest and highest value the statistic can take, for all
+its elements. Default: unbounded.}
+
+\item{min_valid}{Share of replicates below which a warning is given.}
 }
 \value{
 Data frame with one row per element of the statistic: name,
-  estimate, boot_mean, bias, corrected, ci_low, ci_high, n_valid (number
-  of replicates in which the statistic could be computed).
+  estimate, boot_mean, boot_median, bias, corrected, ci_low, ci_high,
+  n_valid (number of replicates in which the statistic could be
+  computed) and n_replicates.
 }
 \description{
 Applies \code{statistic} to the original result and to every bootstrap
@@ -41,11 +54,30 @@ value; the basic interval sits around the corrected one.
 The alternative, the percentile interval, is available with
 \code{type = "percentile"} and is the better choice for statistics that
 are not inflated by noise, such as a weighted mean.
+
+A basic interval and a corrected value can leave the range a statistic
+can take: a share above 1, a spread below 0. Give the range in
+\code{bounds} and they are cut off there. Cutting an interval at the
+edge of the possible range does not lower its coverage, because the true
+value cannot lie in the part that is removed.
+
+The bias is measured from the mean of the replicate values, although
+these are right-skewed for a spread and their median is often much lower
+(it is returned as \code{boot_median}). A simulation with known true
+spread showed that a correction from the median removes too little: with
+no true spread it left the observed spread almost unchanged.
+
+A statistic that cannot be computed in a replicate (a cell with too few
+studies left) is skipped there, so the interval describes only the
+replicates in which it could be computed. A warning is given when that
+is fewer than \code{min_valid} of them, because such an interval is
+conditional on the cell surviving and is too narrow as a statement about
+the data at hand.
 }
 \examples{
 \dontrun{
 boot_interval(boot, function(r) {
   c(between_share = partition_divergence(r)$between_share)
-})
+}, bounds = c(0, 1))
 }
 }

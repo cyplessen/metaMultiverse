@@ -52,6 +52,12 @@ returns what it returned in 0.4.1.
   and as shares. Forks that cannot be told apart (an estimator that only runs
   with one dependency strategy) trigger a warning and can be merged with
   `combine`.
+* `boot_interval()` gains `bounds` (the interval and the corrected value are
+  cut at the range the statistic can take, so a share no longer ends above 1
+  or a spread below 0) and a warning when the statistic could be computed in
+  fewer than `min_valid` of the replicates. It now also returns `boot_median`
+  and `n_replicates`. The help page of `boot_specification_sd()` states what
+  a planted-truth simulation showed about its precision.
 * `partition_divergence()` splits a domain's spread into a between-question
   and a within-question part by the law of total variance. It refuses
   overlapping cells such as "any control" next to "waitlist";
@@ -70,6 +76,11 @@ returns what it returned in 0.4.1.
   exists inside it (for example care-as-usual with any intervention, when no
   single intervention has enough care-as-usual trials). Before, every cell on
   a pooled level was dropped, which left some domains with one cell.
+* The choice of cells as a fork. `disjoint_cell_sets()` lists every way to
+  carve a domain into non-overlapping clinical questions, and
+  `partition_divergence_sets()` runs the between/within split under each and
+  reports the range. Where the range is wide, the between-question share is
+  mostly a statement about which cells were compared.
 * `attribute_variance()`: the warning about entangled forks names the tied
   options and their number of specifications, and the result carries a
   `complete_crossing` attribute. The documentation explains why first-order

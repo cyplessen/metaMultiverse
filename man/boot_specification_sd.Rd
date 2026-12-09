@@ -23,7 +23,7 @@ boot_specification_sd(
 \value{
 One-row data frame: cell_id, sd_observed, sd_corrected, ci_low,
   ci_high, noise_share (share of the observed variance attributed to
-  sampling noise, capped at 1), n_valid.
+  sampling noise, capped at 1), n_valid, n_replicates.
 }
 \description{
 The headline fragility number: how far defensible analyses of one
@@ -36,6 +36,15 @@ The correction and the interval are computed on the variance, where the
 noise adds up, and then converted to a standard deviation. A corrected
 variance below zero means the observed disagreement is no larger than
 noise would produce; it is reported as zero.
+
+How far to trust it: in a simulation with known true spread (12 to 60
+studies, 18 specifications) the correction was about right on average,
+but imprecise for a single dataset. With a true spread of 0.04 behind an
+observed 0.06 to 0.09, the corrected spread was exactly 0 (noise share 1)
+in about half the datasets. A noise share of 1 therefore means "not
+distinguishable from no true spread", not "no true spread"; the upper
+interval limit says how large the true spread may still be. The basic
+interval covered the truth in 80 to 100 percent of datasets per scenario.
 }
 \examples{
 \dontrun{
