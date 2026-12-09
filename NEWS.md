@@ -1,4 +1,9 @@
-# metaMultiverse (development version)
+# metaMultiverse 0.4.2 (2026-12-09)
+
+One default changes: `reml` now reports the Knapp-Hartung interval, so its
+standard errors, confidence intervals and p-values differ from 0.4.1. Point
+estimates are the same. Everything else in this release is additive: new
+functions and new optional arguments for the fork pipeline, and bug fixes.
 
 ## Changed default: `reml` now uses the Knapp-Hartung interval
 
@@ -31,9 +36,10 @@
 * `?register_metafor_estimators` explains how the Knapp-Hartung interval
   works and how the "never narrower" variant differs.
 
-Summaries under a declared measure, and an exact variance attribution. All
-defaults are unchanged: without the new arguments every existing function
-returns what it returned in 0.4.1.
+## Summaries under a declared measure and variance attribution
+
+Apart from the `reml` interval above, all defaults are unchanged: without
+the new arguments every existing function returns what it returned in 0.4.1.
 
 ## New Features
 
@@ -83,6 +89,14 @@ returns what it returned in 0.4.1.
   a partner. Forks that change the question are refused. The documentation
   of `min_studies_by_method` now says that it unbalances the grid and points
   here.
+
+## Documentation
+
+* The README is rewritten around the two pipelines, with a runnable example
+  of the fork pipeline, the functions added in this release and the package
+  citation with its DOI.
+* `vignette("eunx-workflow")` shows `attribute_variance()`,
+  `fork_contrast()`, `partition_divergence()` and the study-level bootstrap.
 
 ## Bug Fixes
 
