@@ -1,3 +1,22 @@
+# metaMultiverse 0.4.3 (2026-12-09)
+
+Patch release with one bug fix in the classic pipeline. Nothing else changes.
+
+## Bug Fixes
+
+* `run_multiverse_analysis()` removed duplicated specifications across all
+  multiverses together. When two multiverses selected the same studies (for
+  example "one subgroup" and "all studies" on one N-type factor, where a
+  second factor then leaves the same studies in both), the multiverse later
+  in the grid silently lost every specification it shared with an earlier
+  one. Duplicates are now removed within each `multiverse_id` only, so every
+  multiverse keeps its full set of specifications and gives the same rows
+  whether it is run jointly with others or on its own. What changes: results
+  with overlapping multiverses gain the rows that were dropped, and `n_final`
+  rises accordingly. What does not change: estimates, column names and order,
+  and any analysis with a single multiverse or with multiverses that do not
+  share study sets.
+
 # metaMultiverse 0.4.2 (2026-12-09)
 
 One default changes: `reml` now reports the Knapp-Hartung interval, so its

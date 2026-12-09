@@ -33,7 +33,8 @@
 #'   \item{n_no_estimate}{Specifications that ran but produced no usable
 #'     estimate (for example a failed fit). Each one is listed with its reason
 #'     in \code{multiverse_warnings}.}
-#'   \item{n_final}{Unique results after deduplication}
+#'   \item{n_final}{Unique results after deduplication. Duplicates are removed
+#'     within each multiverse, never across multiverses.}
 #'   \item{factor_groups}{Custom grouping definitions}
 #'   \item{specifications}{Original specification grid}
 #'   \item{data}{Original dataset}
@@ -47,6 +48,13 @@
 #'   \item Applies the meta-analytic method
 #'   \item Captures results or errors
 #' }
+#'
+#' Specifications that pool the same effect sizes with the same method and
+#' dependency handling give the same result and are kept once. This is done
+#' within each \code{multiverse_id}: multiverses that overlap (for example
+#' "one subgroup" and "all studies" on one N-type factor, when a second factor
+#' then selects the same studies in both) each keep their full set of
+#' specifications.
 #'
 #' Failed specifications don't stop execution. Access warnings via
 #' \code{result$multiverse_warnings} for debugging.
@@ -231,7 +239,15 @@ run_multiverse_analysis <- function(spec_output, verbose = FALSE, progress = TRU
   final_df <- final_df[, c(setdiff(names(final_df), new_cols), new_cols),
                        drop = FALSE]
 
-  dup_key <- c("b", "set", "ma_method", "dependency")
+  # Two specifications are duplicates when they pool the same effect sizes
+  # with the same method and dependency handling inside the same multiverse
+  # (for example a custom group and "total_" selecting the same studies).
+  # multiverse_id is part of the key because multiverses answer different
+  # questions and are reported separately: when two of them select the same
+  # studies, each one must keep its own row. Without it, the multiverse that
+  # comes later in the grid silently lost every specification it shares with
+  # an earlier one.
+  dup_key <- c("multiverse_id", "b", "set", "ma_method", "dependency")
   final_df <- final_df[!duplicated(final_df[, dup_key]), ]
 
   # Create final result object (only once!)

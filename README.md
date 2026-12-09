@@ -1,7 +1,7 @@
 # metaMultiverse <img src="man/figures/logo.svg" align="right" height="139" alt="" />
 
 <!-- badges: start -->
-![Version](https://img.shields.io/badge/version-0.4.2-blue.svg)
+![Version](https://img.shields.io/badge/version-0.4.3-blue.svg)
 [![R-CMD-check](https://github.com/cyplessen/metaMultiverse/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/cyplessen/metaMultiverse/actions/workflows/R-CMD-check.yaml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22705834.svg)](https://doi.org/10.5281/zenodo.22705834)
 ![R](https://img.shields.io/badge/R-%E2%89%A54.1-blue)
@@ -48,7 +48,7 @@ For a paper, install a fixed release, so that the analysis can be repeated
 with exactly the same code:
 
 ```r
-remotes::install_github("cyplessen/metaMultiverse@v0.4.2")
+remotes::install_github("cyplessen/metaMultiverse@v0.4.3")
 ```
 
 ## Two pipelines
@@ -340,7 +340,7 @@ prints the entry for the installed version.
   title  = {{metaMultiverse}: Principled Multiverse Meta-Analysis in {R}},
   author = {Constantin Yves Plessen},
   year   = {2026},
-  note   = {R package version 0.4.2},
+  note   = {R package version 0.4.3},
   url    = {https://github.com/cyplessen/metaMultiverse},
   doi    = {10.5281/zenodo.22705834}
 }
