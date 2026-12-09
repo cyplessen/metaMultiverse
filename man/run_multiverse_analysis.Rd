@@ -40,7 +40,8 @@ Object of class \code{multiverse_result} containing:
   \item{n_no_estimate}{Specifications that ran but produced no usable
     estimate (for example a failed fit). Each one is listed with its reason
     in \code{multiverse_warnings}.}
-  \item{n_final}{Unique results after deduplication}
+  \item{n_final}{Unique results after deduplication. Duplicates are removed
+    within each multiverse, never across multiverses.}
   \item{factor_groups}{Custom grouping definitions}
   \item{specifications}{Original specification grid}
   \item{data}{Original dataset}
@@ -58,6 +59,13 @@ For each specification, the function:
   \item Applies the meta-analytic method
   \item Captures results or errors
 }
+
+Specifications that pool the same effect sizes with the same method and
+dependency handling give the same result and are kept once. This is done
+within each \code{multiverse_id}: multiverses that overlap (for example
+"one subgroup" and "all studies" on one N-type factor, when a second factor
+then selects the same studies in both) each keep their full set of
+specifications.
 
 Failed specifications don't stop execution. Access warnings via
 \code{result$multiverse_warnings} for debugging.
