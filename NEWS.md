@@ -1,4 +1,6 @@
-# metaMultiverse (development version)
+# metaMultiverse 0.4.3 (2026-12-09)
+
+Patch release with one bug fix in the classic pipeline. Nothing else changes.
 
 ## Bug Fixes
 

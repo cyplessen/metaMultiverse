@@ -7,7 +7,7 @@ authors:
     given-names: Constantin Yves
     orcid: "https://orcid.org/0000-0002-4907-3505"
     affiliation: "Psychotherapy and Psychotherapy Research (CBT), Center for Psychotherapy, University of Graz, Austria"
-version: 0.4.2
+version: 0.4.3
 date-released: 2026-12-09
 doi: 10.5281/zenodo.22705834
 repository-code: "https://github.com/cyplessen/metaMultiverse"
