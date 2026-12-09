@@ -199,6 +199,51 @@ escalated for reclassification:
 check_fork_tolerances(res, cell = "comparator=cau")
 ```
 
+## Where the spread comes from
+
+`attribute_variance()` splits the spread of the estimates within one cell
+among the forks. The shares add up to the total variance, so they can be
+read as "this much of the disagreement between specifications is due to
+this decision":
+
+```{r attribution}
+attribute_variance(res, cell = "comparator=cau")[
+  , c("fork", "n_options", "sd_total", "share_shapley")]
+```
+
+`fork_contrast()` compares one level of a fork with its reference level.
+Each specification is paired with the one that is identical on every other
+fork in the same cell, so the two estimators are compared on the same
+trials:
+
+```{r contrast}
+contrast <- fork_contrast(res, fork = "ma_method", level = "pm")
+contrast$summary
+```
+
+`partition_divergence()` splits the total spread into a part between
+clinical questions and a part within them. Cells that overlap (here
+`all_controls` contains the other two) are left out, because their
+estimates share trials:
+
+```{r partition}
+partition_divergence(res)[c("sd_between", "sd_within", "between_share")]
+```
+
+## How much of the spread is sampling noise
+
+Two specifications differ partly because each estimate carries sampling
+error. `bootstrap_multiverse()` draws studies with replacement, rebuilds the
+grid and reruns every specification. `boot_specification_sd()` then reports
+the spread between specifications that remains once the noise is removed.
+The example uses few replicates to keep the vignette fast; use 500 or more
+in an analysis:
+
+```{r bootstrap}
+boot <- bootstrap_multiverse(res, n_replicates = 30, seed = 1)
+boot_specification_sd(boot, cell = "comparator=cau")
+```
+
 ## Report
 
 ```{r report, results = "hide"}
