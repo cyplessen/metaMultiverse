@@ -12,13 +12,16 @@ plot_spec_curve(
   interactive = TRUE,
   factors = NULL,
   multiverse = NULL,
+  cell = NULL,
   ...
 )
 }
 \arguments{
 \item{x}{A \code{multiverse_result} object from
 \code{\link{run_multiverse_analysis}}, a \code{pre_post_multiverse} object
-from \code{\link{run_pre_post_multiverse}}, or a data frame of results
+from \code{\link{run_pre_post_multiverse}}, an \code{mv_grid_result}
+from \code{\link{run_multiverse_grid}} (see \code{cell}), or a data
+frame of results
 with columns \code{b}, \code{ci.lb}, \code{ci.ub}, \code{pval}, \code{k}
 and one column per factor (see \code{factors})}
 
@@ -45,6 +48,15 @@ to draw. Non-equivalent (type N) factors create separate multiverses that
 answer different questions; name one here to draw its curve on its own.
 Default: \code{NULL}, which draws all results in one curve and warns if
 they come from more than one multiverse.}
+
+\item{cell}{For an \code{mv_grid_result}: which specifications to draw.
+\code{NULL} (default) draws all specifications of the inference layer
+in one curve; the forks that define the clinical question are then the
+first rows of the lower panel, so every estimate stays marked with its
+estimand cell. A cell id (\code{"comparator=cau"}) draws that principled
+multiverse on its own, with the forks that vary within it. No summary
+across cells is drawn in either view. The figure uses print-ready axis
+titles and point sizes.}
 
 \item{...}{Additional arguments (currently unused)}
 }

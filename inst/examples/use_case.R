@@ -4,7 +4,7 @@
 # Purpose: the worked example of the software article. It shows the fork
 #   pipeline end to end and that figures and tables need no restyling.
 # Inputs:  none. The data are simulated with a fixed seed.
-# Outputs: figure1.png/.pdf, figure2.png/.pdf, table2.csv and table3.csv in
+# Outputs: figure1 to figure6 (.png and .pdf), table2.csv and table3.csv in
 #   `output_dir`, and the printed results in the console.
 # Run:     source(system.file("examples", "use_case.R",
 #                             package = "metaMultiverse"), echo = TRUE)
@@ -116,6 +116,32 @@ fig2 <- plot_two_layer(res, "comparator=cau")
 ggsave(file.path(output_dir, "figure2.png"), fig2,
        width = 5, height = 3.6, dpi = 600)
 ggsave(file.path(output_dir, "figure2.pdf"), fig2, width = 5, height = 3.6)
+
+# Figures 3 and 4: the specification curve with its decision panel, so each
+# estimate can be traced to the options that produced it. First all
+# specifications together (the comparator rows say which clinical question
+# an estimate answers), then one principled multiverse on its own.
+fig3 <- plot_spec_curve(res, interactive = FALSE)
+ggsave(file.path(output_dir, "figure3.png"), fig3,
+       width = 7.5, height = 6.5, dpi = 600)
+ggsave(file.path(output_dir, "figure3.pdf"), fig3, width = 7.5, height = 6.5)
+
+fig4 <- plot_spec_curve(res, cell = "comparator=cau", interactive = FALSE)
+ggsave(file.path(output_dir, "figure4.png"), fig4,
+       width = 7.5, height = 6, dpi = 600)
+ggsave(file.path(output_dir, "figure4.pdf"), fig4, width = 7.5, height = 6)
+
+# Figures 5 and 6: vibration of effects (estimate against p-value), again
+# for all specifications and for one principled multiverse
+fig5 <- plot_voe(res, interactive = FALSE, cell_labels = comparator_labels)
+ggsave(file.path(output_dir, "figure5.png"), fig5,
+       width = 5, height = 4, dpi = 600)
+ggsave(file.path(output_dir, "figure5.pdf"), fig5, width = 5, height = 4)
+
+fig6 <- plot_voe(res, cell = "comparator=cau", interactive = FALSE)
+ggsave(file.path(output_dir, "figure6.png"), fig6,
+       width = 5, height = 3.6, dpi = 600)
+ggsave(file.path(output_dir, "figure6.pdf"), fig6, width = 5, height = 3.6)
 
 # ---- Tables: formatted by the package ---------------------------------------
 table2 <- table_effects(res, cell_labels = comparator_labels,

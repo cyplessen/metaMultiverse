@@ -9,7 +9,8 @@ resolve_plot_input(
   factors = NULL,
   required = c("b", "ci.lb", "ci.ub", "pval", "k"),
   use_default = TRUE,
-  require_factors = TRUE
+  require_factors = TRUE,
+  cell = NULL
 )
 }
 \arguments{
@@ -26,12 +27,18 @@ input's own factor columns (\code{TRUE}) or no factors at all
 (\code{FALSE}).}
 
 \item{require_factors}{Logical. Error when no factor column can be found.}
+
+\item{cell}{Estimand cell id, for an \code{mv_grid_result} only.
+\code{NULL} keeps the specifications of all cells; the forks that define
+the cells then come first among the factors, so every specification
+stays marked with its clinical question.}
 }
 \value{
 A list with \code{data} (the results data frame, factor columns
   coerced to character), \code{factors} (character vector of factor column
   names), \code{labels} (named list of display labels, one per factor) and
-  \code{factor_groups} (custom group definitions, or \code{NULL}).
+  \code{factor_groups} (custom group definitions, or \code{NULL}), and
+  \code{is_grid} (\code{TRUE} for an \code{mv_grid_result}).
 }
 \description{
 Resolve the results table and factor columns for a plot (internal helper)

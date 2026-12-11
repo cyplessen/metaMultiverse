@@ -40,11 +40,30 @@ changes; estimates, the classic `wf_` pipeline and its plots do not.
 * `table_attribution()` does the same for `attribute_variance()`: one row per
   estimand cell and decision with the spread in effect-size units and the
   Shapley share in percent.
+* `plot_spec_curve()` and `plot_voe()` accept the result of
+  `run_multiverse_grid()`, in two views chosen with the new argument `cell`.
+  `cell = NULL` (default) draws all specifications of the inference layer
+  together: the specification curve marks each estimate with its estimand
+  cell in the first rows of the lower panel, and the vibration-of-effects
+  plot colours the points by estimand cell. No summary across cells is drawn
+  (no percentile lines), so estimates of different clinical questions are
+  shown side by side but never pooled. `cell = "<cell id>"` draws one
+  principled multiverse on its own, with the forks that vary within it. For
+  these results both plots use print-ready axis titles, and `plot_voe()` has
+  no title, sparser axis breaks, a `cell_labels` argument, and leaves out
+  specifications without a p-value with a warning. Nothing changes for
+  results of the classic pipeline.
 * `theme_multiverse()` is exported so that other figures of a paper can share
   the look.
 * Results of `run_multiverse_grid()` gain the column `k_studies` (number of
   studies in the specification) at the end. `k` is unchanged; it is what the
   estimator reports and can count effect sizes.
+
+## Bug Fixes
+
+* `plot_spec_curve()` stopped with "'breaks' are not unique" when the results
+  had more than nine different values of `k` and many specifications shared
+  one of them. Plots that worked before are unchanged.
 
 # metaMultiverse 0.4.3 (2026-12-09)
 

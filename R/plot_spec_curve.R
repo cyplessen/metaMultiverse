@@ -6,7 +6,9 @@
 #'
 #' @param x A \code{multiverse_result} object from
 #'   \code{\link{run_multiverse_analysis}}, a \code{pre_post_multiverse} object
-#'   from \code{\link{run_pre_post_multiverse}}, or a data frame of results
+#'   from \code{\link{run_pre_post_multiverse}}, an \code{mv_grid_result}
+#'   from \code{\link{run_multiverse_grid}} (see \code{cell}), or a data
+#'   frame of results
 #'   with columns \code{b}, \code{ci.lb}, \code{ci.ub}, \code{pval}, \code{k}
 #'   and one column per factor (see \code{factors})
 #' @param ylim_lower Lower limit for effect size axis. Default: NULL (the
@@ -27,6 +29,14 @@
 #'   answer different questions; name one here to draw its curve on its own.
 #'   Default: \code{NULL}, which draws all results in one curve and warns if
 #'   they come from more than one multiverse.
+#' @param cell For an \code{mv_grid_result}: which specifications to draw.
+#'   \code{NULL} (default) draws all specifications of the inference layer
+#'   in one curve; the forks that define the clinical question are then the
+#'   first rows of the lower panel, so every estimate stays marked with its
+#'   estimand cell. A cell id (\code{"comparator=cau"}) draws that principled
+#'   multiverse on its own, with the forks that vary within it. No summary
+#'   across cells is drawn in either view. The figure uses print-ready axis
+#'   titles and point sizes.
 #' @param ... Additional arguments (currently unused)
 #'
 #' @return A plotly object if interactive = TRUE, otherwise a ggplot2 object
@@ -103,12 +113,33 @@ plot_spec_curve <- function(x,
                             interactive = TRUE,
                             factors = NULL,
                             multiverse = NULL,
+                            cell = NULL,
                             ...) {
 
   input <- resolve_plot_input(x, factors,
-                              required = c("b", "ci.lb", "ci.ub", "pval", "k"))
+                              required = c("b", "ci.lb", "ci.ub", "pval", "k"),
+                              cell = cell)
+  # Results of the fork pipeline are a new kind of input, so their figure can
+  # use print-ready wording and sizes without changing what the classic
+  # pipeline has always drawn.
+  wording <- if (input$is_grid) {
+    # short enough to fit beside the upper panel at any figure height
+    list(effect_axis = "Pooled effect (Hedges' g)",
+         rank_axis = "Specification (ordered by effect size)",
+         factor_axis = "Decisions", point_size = 1)
+  } else {
+    list(effect_axis = "Summary Effect", rank_axis = "Specification Number",
+         factor_axis = "Which/How Factors", point_size = .2)
+  }
   data <- input$data
   all_factors <- input$factors
+  if (input$is_grid) {
+    # option keys of forks are written for the code ("drop_high_rob"); the
+    # lower panel shows them as words
+    for (fork_column in all_factors) {
+      data[[fork_column]] <- humanize_key(data[[fork_column]])
+    }
+  }
   factor_labels <- input$labels
   factor_groups <- input$factor_groups
 
@@ -239,10 +270,17 @@ plot_spec_curve <- function(x,
   k_values <- sort(unique(plot_data$k))
   if (length(k_values) > 9) {
     # Use quantiles if too many unique values
+    # Quantiles of k can coincide when many specifications share one k (for
+    # example all specifications of a large cell). cut() refuses repeated
+    # breaks, so they are made unique; with nine distinct quantile bins the
+    # result is what it always was.
+    k_breaks <- unique(quantile(plot_data$k, probs = seq(0, 1, length.out = 10)))
     fill_levels <- cut(plot_data$k,
-                       breaks = quantile(plot_data$k, probs = seq(0, 1, length.out = 10)),
-                       labels = 1:9,
+                       breaks = k_breaks,
+                       labels = seq_len(length(k_breaks) - 1),
                        include.lowest = TRUE)
+    # a bin without specifications needs no colour
+    fill_levels <- droplevels(fill_levels)
   } else {
     fill_levels <- as.factor(plot_data$k)
   }
@@ -277,7 +315,7 @@ plot_spec_curve <- function(x,
     ggplot2::scale_x_continuous(position = "bottom", expand = c(0, 0)) +
     ggplot2::scale_y_discrete(labels = levels(yvar)) +
     ggplot2::scale_fill_manual(values = c("0" = "white", setNames(palette_colors, levels(plot_data$fill_manual)))) +
-    ggplot2::labs(x = "Specification Number", y = "Which/How Factors") +
+    ggplot2::labs(x = wording$rank_axis, y = wording$factor_axis) +
     ggplot2::theme_classic() +
     ggplot2::theme(legend.position = "none",
                    axis.text.y = ggplot2::element_text(colour = "black", size = 8),
@@ -306,9 +344,9 @@ plot_spec_curve <- function(x,
     ggplot2::geom_line(col = "black", linewidth = .2) +
     ggplot2::geom_errorbar(ggplot2::aes(ymin = ci.lb, ymax = ci.ub, col = fill_manual),
                            width = 0.1, linewidth = 0.6) +
-    ggplot2::geom_point(size = .2) +
+    ggplot2::geom_point(size = wording$point_size) +
     ggplot2::geom_hline(yintercept = 0, linetype = "dashed", color = "black") +
-    ggplot2::labs(y = "Summary Effect", x = "") +
+    ggplot2::labs(y = wording$effect_axis, x = "") +
     ggplot2::scale_color_manual(values = palette_colors) +
     ggplot2::coord_cartesian(ylim = c(ylim_lower, ylim_upper),
                              xlim = c(0.5, nrow(plot_data) + 0.5),

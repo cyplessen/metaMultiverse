@@ -19,14 +19,17 @@ plot_voe(
   hline_value = 0.05,
   title_template = "{k} meta-analyses with at least {cutoff} studies",
   interactive = TRUE,
-  factors = NULL
+  factors = NULL,
+  cell = NULL,
+  cell_labels = NULL
 )
 }
 \arguments{
 \item{x}{A \code{multiverse_result} object from
 \code{\link{run_multiverse_analysis}}, a \code{pre_post_multiverse} object
-from \code{\link{run_pre_post_multiverse}}, or a data frame of results
-with columns \code{x_var}, \code{y_var} and \code{k} (plus \code{set}
+from \code{\link{run_pre_post_multiverse}}, an \code{mv_grid_result}
+from \code{\link{run_multiverse_grid}} (see \code{cell}), or a data
+frame of results with columns \code{x_var}, \code{y_var} and \code{k} (plus \code{set}
 and \code{multiverse_id} where available)}
 
 \item{x_var}{Column name for x-axis values. Default: "b" (effect size)}
@@ -62,6 +65,19 @@ results whose levels are appended to the hover tooltip of interactive
 plots (names, where present, are used as labels). Default: \code{NULL},
 no factor levels in the tooltip. For a \code{pre_post_multiverse} object,
 \code{factors = x$factors} shows the metric of each point.}
+
+\item{cell}{For an \code{mv_grid_result}: which specifications to draw.
+\code{NULL} (default) draws all specifications of the inference layer
+in one cloud, coloured by estimand cell; no percentile lines are drawn,
+because they would summarise estimates across different clinical
+questions. A cell id (\code{"comparator=cau"}) draws that principled
+multiverse on its own, coloured by density and with its percentile
+lines. For grid results the figure has no title and print-ready axes,
+and specifications without a p-value are left out with a warning.}
+
+\item{cell_labels}{Optional named character vector with the legend label
+of each estimand cell, as in \code{\link{plot_grid_spec_curve}}. Used
+when all cells of an \code{mv_grid_result} are drawn together.}
 }
 \value{
 A plotly object if interactive = TRUE, otherwise a ggplot2 object
