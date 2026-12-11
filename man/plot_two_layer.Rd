@@ -4,13 +4,28 @@
 \alias{plot_two_layer}
 \title{Two-layer uncertainty plot (p-box style)}
 \usage{
-plot_two_layer(result, cell)
+plot_two_layer(
+  result,
+  cell,
+  title = NULL,
+  effect_label = "Hedges' g",
+  show_key = TRUE
+)
 }
 \arguments{
 \item{result}{An \code{mv_grid_result}.}
 
 \item{cell}{Estimand cell id (one cell: effect displays never pool
 estimand cells).}
+
+\item{title}{Optional title. Default \code{NULL}: no title.}
+
+\item{effect_label}{Name of the effect size on the x axis. Default
+\code{"Hedges' g"}.}
+
+\item{show_key}{Logical. Name the line and the band in a legend below the
+panel (default \code{TRUE}). Set to \code{FALSE} when the caption
+explains them.}
 }
 \value{
 A ggplot object.
@@ -22,4 +37,34 @@ specification variation; the shaded envelope between the ECDFs of the
 lower and upper confidence limits shows probabilistic estimation
 uncertainty. Frequencies on the y axis are descriptive shares of
 specifications, not probabilities of correctness.
+}
+\details{
+The figure is styled for print (\code{\link{theme_multiverse}}): no title
+by default, because journals set the figure title in the caption.
+}
+\examples{
+\donttest{
+dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+cfg <- domain_config(
+  domain = "example",
+  forks = list(
+    fork("comparator", type = "data", decision = "changes_question",
+         family = "clinical", column = "comparator",
+         levels = list(wl = "wl", cau = "cau"),
+         justification = "Control condition changes the question"),
+    fork("ma_method", type = "analysis", decision = "uncertain",
+         family = "analytic", levels = c("reml", "pm"),
+         justification = "Both estimators are defensible"),
+    fork("dependency", type = "analysis", decision = "uncertain",
+         family = "analytic", levels = c("aggregate", "select_max"),
+         justification = "Both ways to handle dependent effects are defensible")
+  ),
+  estimand = list(population = "simulated adults",
+                  intervention = "simulated treatment",
+                  outcome = "symptoms", timepoint = "post-treatment")
+)
+result <- run_multiverse_grid(build_specification_grid(cfg, dat),
+                              progress = FALSE)
+plot_two_layer(result, "comparator=wl")
+}
 }

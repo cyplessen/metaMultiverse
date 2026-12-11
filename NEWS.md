@@ -1,3 +1,87 @@
+# metaMultiverse 0.4.4 (2026-12-11)
+
+Figures and tables of the fork pipeline are now ready for a manuscript
+without restyling. The look of `plot_grid_spec_curve()` and `plot_two_layer()`
+changes; estimates, the classic `wf_` pipeline and its plots do not.
+
+## Changed defaults: figures of the fork pipeline
+
+* `plot_grid_spec_curve()` and `plot_two_layer()` use the new print theme
+  `theme_multiverse()`: black axis text, light horizontal gridlines, bold
+  facet labels, a legend that sits close below the panel.
+* No title by default, because journals set the figure title in the caption.
+  Both functions gain `title =` to add one.
+* `plot_grid_spec_curve()`: larger points with a white ring and confidence
+  intervals at full strength (point size shrinks when a panel holds more
+  than 50 specifications); colour-blind safe Okabe-Ito colours instead of the
+  ggplot2 default hues; whole-number breaks on the specification axis; a
+  short axis title that names the quantity ("Hedges' g (95% CI)").
+* Labels are words, not code keys. Keys the package defines have a built-in
+  wording (`reml` is shown as "REML", `ma_method` as "Estimator",
+  `aggregate` as "Aggregated per study"). Other keys are shown with
+  underscores replaced by spaces, and keys of up to three letters in
+  capitals. New arguments `cell_labels`, `color_labels` and `color_title` set
+  the full wording, and the order of `cell_labels` sets the order of the
+  panels.
+* `plot_two_layer()`: the explanation of line and band was a subtitle that was
+  cut off at ordinary figure widths. Line and band are now named in a legend
+  (`show_key = FALSE` removes it), and the y axis is in percent.
+* Both functions gain `effect_label =` for effect sizes other than Hedges' g.
+* What does not change: the data behind the plots, the axis limits
+  (`ci_coverage`), and every existing argument.
+
+## New Features
+
+* `plot_spec_curve()` and `plot_voe()` accept the result of
+  `run_multiverse_grid()`, in two views chosen with the new argument `cell`.
+  `cell = NULL` (default) draws all specifications of the inference layer
+  together; `cell = "<cell id>"` draws one principled multiverse on its own.
+  Figures for these results are drawn for print. Nothing changes for results
+  of the classic pipeline.
+    * `cell` also takes several cell ids, to draw a selection of principled
+      multiverses together, ranked among themselves.
+    * With `interactive = TRUE` a click on a clinical question in the legend
+      hides or shows its specifications (in both panels of the specification
+      curve); a double click shows it alone.
+    * `plot_spec_curve()`: colour shows the clinical question by default
+      (`color_by = "cell"`). `color_by = "k"` gives the heat colouring of the
+      classic plot and of published specification curves, by number of
+      studies (dark for many, light for few), now with a colour bar and
+      without the palest yellow. The lower panel has one block per fork, named
+      once, with one row per option in the order the options were declared.
+      The new argument `labels` sets the wording of forks and options.
+    * `plot_voe()`: points are coloured by estimand cell (`cell_labels` sets
+      the legend text). With all cells together no percentile lines are
+      drawn, so estimates of different clinical questions are shown side by
+      side but never summarised together. For one cell the percentile lines
+      are drawn and named. P-values below 1e-10 are drawn at 1e-10 and the
+      axis says so; specifications without a p-value are left out with a
+      warning.
+* A complete use case ships with the package:
+  `system.file("examples", "use_case.R", package = "metaMultiverse")`. It
+  runs a small multiverse on simulated data from the fork configuration to
+  the figures and tables of a manuscript, using only package defaults.
+* `table_effects()` formats `summarize_effects()` as a manuscript table: one
+  row per estimand cell with readable labels, number of specifications,
+  studies per specification, median, 10th to 90th percentile and range,
+  rounded and returned as text for `knitr::kable()` or `write.csv()`.
+* `table_attribution()` does the same for `attribute_variance()`: one row per
+  estimand cell and decision with the spread in effect-size units and the
+  Shapley share in percent.
+* The vignette "Plain-language decision rulings" gains a section "Figures
+  and tables for a manuscript" that shows all of the above on simulated data.
+* `theme_multiverse()` is exported so that other figures of a paper can share
+  the look.
+* Results of `run_multiverse_grid()` gain the column `k_studies` (number of
+  studies in the specification) at the end. `k` is unchanged; it is what the
+  estimator reports and can count effect sizes.
+
+## Bug Fixes
+
+* `plot_spec_curve()` stopped with "'breaks' are not unique" when the results
+  had more than nine different values of `k` and many specifications shared
+  one of them. Plots that worked before are unchanged.
+
 # metaMultiverse 0.4.3 (2026-12-09)
 
 Patch release with one bug fix in the classic pipeline. Nothing else changes.

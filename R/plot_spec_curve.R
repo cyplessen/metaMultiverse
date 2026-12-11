@@ -6,7 +6,9 @@
 #'
 #' @param x A \code{multiverse_result} object from
 #'   \code{\link{run_multiverse_analysis}}, a \code{pre_post_multiverse} object
-#'   from \code{\link{run_pre_post_multiverse}}, or a data frame of results
+#'   from \code{\link{run_pre_post_multiverse}}, an \code{mv_grid_result}
+#'   from \code{\link{run_multiverse_grid}} (see the section on the fork
+#'   pipeline), or a data frame of results
 #'   with columns \code{b}, \code{ci.lb}, \code{ci.ub}, \code{pval}, \code{k}
 #'   and one column per factor (see \code{factors})
 #' @param ylim_lower Lower limit for effect size axis. Default: NULL (the
@@ -27,9 +29,53 @@
 #'   answer different questions; name one here to draw its curve on its own.
 #'   Default: \code{NULL}, which draws all results in one curve and warns if
 #'   they come from more than one multiverse.
+#' @param cell For an \code{mv_grid_result}: which specifications to draw.
+#'   \code{NULL} (default) draws all specifications of the inference layer
+#'   together. A cell id (\code{"comparator=cau"}) draws that principled
+#'   multiverse on its own. Several cell ids
+#'   (\code{c("comparator=cau", "comparator=wl")}) draw those multiverses
+#'   together, ranked among themselves.
+#' @param labels For an \code{mv_grid_result}: optional named character
+#'   vector with the wording of forks and options, for example
+#'   \code{c(comparator = "Comparator", wl = "Waitlist")}. Common keys of the
+#'   package (\code{reml}, \code{ma_method}, \code{aggregate}, ...) already
+#'   have a wording; anything else is shown with underscores replaced by
+#'   spaces.
+#' @param color_by For an \code{mv_grid_result}: what colour stands for.
+#'   \code{"cell"} (default) is the estimand cell (the clinical question).
+#'   \code{"k"} is the number of studies of a specification, dark for many
+#'   and light for few, as in the classic plot.
 #' @param ... Additional arguments (currently unused)
 #'
 #' @return A plotly object if interactive = TRUE, otherwise a ggplot2 object
+#'
+#' @section Results of the fork pipeline:
+#' For an \code{mv_grid_result} the figure is drawn for print. Only the
+#' inference layer is shown. The upper panel shows each pooled effect with its
+#' 95\% confidence interval, ordered by size. The lower panel has one block
+#' per fork and one row per option; a mark says which option a specification
+#' used.
+#'
+#' Colour shows the estimand cell, or the number of studies behind each
+#' estimate (\code{color_by}); either way with a legend.
+#'
+#' With \code{cell = NULL} all specifications are drawn together. Colour and
+#' the first block of the lower panel say which clinical question each
+#' estimate answers. Estimates of different questions are shown
+#' side by side, but no summary across them is drawn. With
+#' \code{cell = "<cell id>"} one principled multiverse is drawn, with the
+#' forks that vary within it; a vector of cell ids selects several.
+#'
+#' With \code{interactive = TRUE} a click on a clinical question in the
+#' legend hides or shows its specifications in both panels, and a double
+#' click shows that question alone. The positions on the specification axis
+#' stay as they are; to rank a selection among itself, pass it as
+#' \code{cell}.
+#'
+#' \code{ylim_lower} and \code{ylim_upper} apply as usual.
+#' \code{colorblind_friendly}, \code{factors} and \code{multiverse} belong
+#' to the classic pipeline and are ignored; the colours are always
+#' colour-blind safe.
 #'
 #' @details
 #' The specification curve consists of two aligned panels:
@@ -103,7 +149,25 @@ plot_spec_curve <- function(x,
                             interactive = TRUE,
                             factors = NULL,
                             multiverse = NULL,
+                            cell = NULL,
+                            labels = NULL,
+                            color_by = c("cell", "k"),
                             ...) {
+
+  # Results of the fork pipeline get their own drawing code: they are a new
+  # kind of input, so their figure can be designed for print without changing
+  # what the classic pipeline has always drawn.
+  if (inherits(x, "mv_grid_result")) {
+    return(plot_decision_curve(x, cell = cell, labels = labels,
+                               ylim_lower = ylim_lower,
+                               ylim_upper = ylim_upper,
+                               interactive = interactive,
+                               color_by = match.arg(color_by)))
+  }
+  if (!is.null(cell) || !is.null(labels)) {
+    stop("`cell` and `labels` are for results of run_multiverse_grid() only.",
+         call. = FALSE)
+  }
 
   input <- resolve_plot_input(x, factors,
                               required = c("b", "ci.lb", "ci.ub", "pval", "k"))
@@ -239,10 +303,16 @@ plot_spec_curve <- function(x,
   k_values <- sort(unique(plot_data$k))
   if (length(k_values) > 9) {
     # Use quantiles if too many unique values
+    # Quantiles of k can coincide when many specifications share one k.
+    # cut() refuses repeated breaks, so they are made unique; with nine
+    # distinct quantile bins the result is what it always was.
+    k_breaks <- unique(quantile(plot_data$k, probs = seq(0, 1, length.out = 10)))
     fill_levels <- cut(plot_data$k,
-                       breaks = quantile(plot_data$k, probs = seq(0, 1, length.out = 10)),
-                       labels = 1:9,
+                       breaks = k_breaks,
+                       labels = seq_len(length(k_breaks) - 1),
                        include.lowest = TRUE)
+    # a bin without specifications needs no colour
+    fill_levels <- droplevels(fill_levels)
   } else {
     fill_levels <- as.factor(plot_data$k)
   }

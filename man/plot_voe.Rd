@@ -19,14 +19,17 @@ plot_voe(
   hline_value = 0.05,
   title_template = "{k} meta-analyses with at least {cutoff} studies",
   interactive = TRUE,
-  factors = NULL
+  factors = NULL,
+  cell = NULL,
+  cell_labels = NULL
 )
 }
 \arguments{
 \item{x}{A \code{multiverse_result} object from
 \code{\link{run_multiverse_analysis}}, a \code{pre_post_multiverse} object
-from \code{\link{run_pre_post_multiverse}}, or a data frame of results
-with columns \code{x_var}, \code{y_var} and \code{k} (plus \code{set}
+from \code{\link{run_pre_post_multiverse}}, an \code{mv_grid_result}
+from \code{\link{run_multiverse_grid}} (see the section on the fork
+pipeline), or a data frame of results with columns \code{x_var}, \code{y_var} and \code{k} (plus \code{set}
 and \code{multiverse_id} where available)}
 
 \item{x_var}{Column name for x-axis values. Default: "b" (effect size)}
@@ -62,6 +65,16 @@ results whose levels are appended to the hover tooltip of interactive
 plots (names, where present, are used as labels). Default: \code{NULL},
 no factor levels in the tooltip. For a \code{pre_post_multiverse} object,
 \code{factors = x$factors} shows the metric of each point.}
+
+\item{cell}{For an \code{mv_grid_result}: which specifications to draw.
+\code{NULL} (default) draws all specifications of the inference layer
+together, coloured by estimand cell. A cell id
+(\code{"comparator=cau"}) draws that principled multiverse on its own;
+a vector of cell ids draws those multiverses together.}
+
+\item{cell_labels}{For an \code{mv_grid_result}: optional named character
+vector with the legend label of each estimand cell, as in
+\code{\link{plot_grid_spec_curve}}.}
 }
 \value{
 A plotly object if interactive = TRUE, otherwise a ggplot2 object
@@ -81,6 +94,26 @@ The plot displays:
   \item Automatic faceting when multiple multiverses exist (from N-type factors)
 }
 }
+\section{Results of the fork pipeline}{
+
+For an \code{mv_grid_result} the figure is drawn for print: no title,
+named axes, colour-blind safe colours. Only the inference layer is shown,
+and specifications without a p-value are left out with a warning.
+
+With \code{cell = NULL} the points are coloured by estimand cell. No
+percentile lines are drawn, because they would summarise estimates across
+different clinical questions. With \code{cell = "<cell id>"} the dotted
+vertical lines mark the percentiles given in \code{vertical_lines} within
+that cell.
+
+With \code{interactive = TRUE} a click on a clinical question in the
+legend hides or shows its specifications; a double click shows it alone.
+
+\code{cutoff}, \code{x_limits}, \code{vertical_lines}, \code{hline_value}
+and \code{interactive} apply as usual; the remaining arguments belong to
+the classic pipeline and are ignored.
+}
+
 \examples{
 \dontrun{
 # Basic usage

@@ -25,8 +25,10 @@ from the same study, used by the aggregate dependency strategy
 \value{
 An object of class \code{"mv_grid_result"}: list with
   \code{results} (data frame: spec columns + b, ci.lb, ci.ub, pval, se,
-  tau2, i2, k, converged, method_label, ma_method_used, dependency_used),
-  \code{attrition} (ledger), \code{grid}, and \code{data}. The spec
+  tau2, i2, k, converged, method_label, ma_method_used, dependency_used,
+  k_studies), \code{attrition} (ledger), \code{grid}, and \code{data}.
+  \code{k_studies} is the number of studies in the specification;
+  \code{k} is what the estimator reports and can count effect sizes. The spec
   columns \code{ma_method} and \code{dependency} are the coordinates of
   the specification in the grid; \code{ma_method_used} and
   \code{dependency_used} are the estimator and dependency strategy that
