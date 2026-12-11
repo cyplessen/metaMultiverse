@@ -25,12 +25,49 @@ shorten_cell_label <- function(x) {
 #' uncertainty. Frequencies on the y axis are descriptive shares of
 #' specifications, not probabilities of correctness.
 #'
+#' The figure is styled for print (\code{\link{theme_multiverse}}): no title
+#' by default, because journals set the figure title in the caption, and a
+#' short key inside the panel instead of a legend.
+#'
 #' @param result An \code{mv_grid_result}.
 #' @param cell Estimand cell id (one cell: effect displays never pool
 #'   estimand cells).
+#' @param title Optional title. Default \code{NULL}: no title.
+#' @param effect_label Name of the effect size on the x axis. Default
+#'   \code{"Hedges' g"}.
+#' @param show_key Logical. Write what the line and the band mean into the
+#'   top left corner of the panel (default \code{TRUE}). The corner is empty
+#'   because the curve runs from bottom left to top right. Set to
+#'   \code{FALSE} when the caption explains them.
 #' @return A ggplot object.
+#' @examples
+#' \donttest{
+#' dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+#' cfg <- domain_config(
+#'   domain = "example",
+#'   forks = list(
+#'     fork("comparator", type = "data", decision = "changes_question",
+#'          family = "clinical", column = "comparator",
+#'          levels = list(wl = "wl", cau = "cau"),
+#'          justification = "Control condition changes the question"),
+#'     fork("ma_method", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("reml", "pm"),
+#'          justification = "Both estimators are defensible"),
+#'     fork("dependency", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("aggregate", "select_max"),
+#'          justification = "Both ways to handle dependent effects are defensible")
+#'   ),
+#'   estimand = list(population = "simulated adults",
+#'                   intervention = "simulated treatment",
+#'                   outcome = "symptoms", timepoint = "post-treatment")
+#' )
+#' result <- run_multiverse_grid(build_specification_grid(cfg, dat),
+#'                               progress = FALSE)
+#' plot_two_layer(result, "comparator=wl")
+#' }
 #' @export
-plot_two_layer <- function(result, cell) {
+plot_two_layer <- function(result, cell, title = NULL,
+                           effect_label = "Hedges' g", show_key = TRUE) {
   df <- cell_slice(result, cell)
   ord_b <- sort(df$b)
   ord_lb <- sort(df$ci.lb)
@@ -40,12 +77,13 @@ plot_two_layer <- function(result, cell) {
     x_lb = ord_lb, x_ub = ord_ub, p = p
   )
   est <- data.frame(x = ord_b, p = p)
+  band_colour <- fork_option_colours(1)
 
-  ggplot2::ggplot() +
+  plot <- ggplot2::ggplot() +
     ggplot2::geom_ribbon(
       data = band,
       ggplot2::aes(xmin = .data$x_lb, xmax = .data$x_ub, y = .data$p),
-      fill = "steelblue", alpha = 0.25, orientation = "y"
+      fill = band_colour, alpha = 0.25, orientation = "y"
     ) +
     ggplot2::geom_step(
       data = est, ggplot2::aes(x = .data$x, y = .data$p),
@@ -53,20 +91,43 @@ plot_two_layer <- function(result, cell) {
     ) +
     ggplot2::geom_vline(xintercept = 0, linetype = "dashed",
                         color = "grey50") +
+    ggplot2::scale_y_continuous(labels = scales::label_percent()) +
     ggplot2::labs(
-      title = sprintf("Two-layer uncertainty: %s", cell),
-      subtitle = paste("Black step: specification variation (possibilistic).",
-                       "Blue band: estimation uncertainty (probabilistic)."),
-      x = "Hedges' g",
-      y = "cumulative share of specifications (descriptive)"
+      title = title,
+      x = sprintf("Pooled effect (%s)", effect_label),
+      y = "Cumulative share of specifications"
     ) +
-    ggplot2::theme_minimal()
+    theme_multiverse() +
+    # the x axis carries the effect size here, so vertical gridlines help
+    # reading values off the curve
+    ggplot2::theme(panel.grid.major.x = ggplot2::element_line(colour = "grey92"))
+
+  if (isTRUE(show_key)) {
+    # Up to 0.4.3 this explanation was a subtitle, which was cut off at
+    # ordinary figure widths. Inside the panel it cannot be clipped and
+    # survives when the figure is placed without title.
+    plot <- plot +
+      ggplot2::annotate(
+        "text", x = -Inf, y = Inf, hjust = -0.05, vjust = 1.4,
+        size = 3.3, lineheight = 1.1,
+        label = "Line: point estimates\nBand: 95% confidence limits"
+      )
+  }
+  plot
 }
 
 #' Specification curve per estimand cell
 #'
 #' Classic magnitude-ordered specification curve, faceted by estimand cell
 #' so effect displays never mix estimands. Inference layer only.
+#'
+#' The figure is styled for print (\code{\link{theme_multiverse}}): no title
+#' by default, because journals set the figure title in the caption;
+#' colour-blind safe colours; points and intervals that stay visible at
+#' column width; and readable labels instead of the keys used in the code.
+#' Keys without a label are shown with underscores replaced by spaces
+#' (\code{all_controls} becomes "All controls"); pass \code{cell_labels} and
+#' \code{color_labels} for full wording.
 #'
 #' @param result An \code{mv_grid_result}.
 #' @param color_by Fork name to color points by (default dependency if
@@ -77,10 +138,58 @@ plot_two_layer <- function(result, cell) {
 #'   the panel and counted in the caption; no specification is removed. Use
 #'   \code{ci_coverage = 1} to show every interval in full, which is what
 #'   versions up to 0.4.1 did.
+#' @param cell_labels Optional named character vector with the facet label
+#'   of each estimand cell. Names are either whole cell ids
+#'   (\code{c("comparator=wl" = "Waitlist")}) or option keys
+#'   (\code{c(wl = "Waitlist")}). Panels are drawn in the order of this
+#'   vector; cells without a label follow.
+#' @param color_labels Optional named character vector with the legend label
+#'   of each option of the \code{color_by} fork
+#'   (\code{c(aggregate = "Aggregated per study")}).
+#' @param color_title Legend title. Default: the name of the \code{color_by}
+#'   fork with underscores replaced by spaces.
+#' @param title Optional title. Default \code{NULL}: no title.
+#' @param effect_label Name of the effect size on the y axis. Default
+#'   \code{"Hedges' g"}.
 #' @return A ggplot object.
+#' @examples
+#' \donttest{
+#' dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+#' cfg <- domain_config(
+#'   domain = "example",
+#'   forks = list(
+#'     fork("comparator", type = "data", decision = "changes_question",
+#'          family = "clinical", column = "comparator",
+#'          levels = list(wl = "wl", cau = "cau"),
+#'          justification = "Control condition changes the question"),
+#'     fork("ma_method", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("reml", "pm"),
+#'          justification = "Both estimators are defensible"),
+#'     fork("dependency", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("aggregate", "select_max"),
+#'          justification = "Both ways to handle dependent effects are defensible")
+#'   ),
+#'   estimand = list(population = "simulated adults",
+#'                   intervention = "simulated treatment",
+#'                   outcome = "symptoms", timepoint = "post-treatment")
+#' )
+#' result <- run_multiverse_grid(build_specification_grid(cfg, dat),
+#'                               progress = FALSE)
+#' plot_grid_spec_curve(
+#'   result,
+#'   color_by = "ma_method",
+#'   cell_labels = c(wl = "Waitlist", cau = "Care as usual"),
+#'   color_labels = c(reml = "REML", pm = "Paule-Mandel"),
+#'   color_title = "Estimator"
+#' )
+#' }
 #' @export
-plot_grid_spec_curve <- function(result, color_by = NULL, ci_coverage = 0.95) {
+plot_grid_spec_curve <- function(result, color_by = NULL, ci_coverage = 0.95,
+                                 cell_labels = NULL, color_labels = NULL,
+                                 color_title = NULL, title = NULL,
+                                 effect_label = "Hedges' g") {
   stopifnot(inherits(result, "mv_grid_result"))
+  check_named_labels(color_labels, "color_labels")
   df <- result$results
   df <- df[df$layer == "inference", , drop = FALSE]
   if (is.null(color_by)) {
@@ -104,33 +213,62 @@ plot_grid_spec_curve <- function(result, color_by = NULL, ci_coverage = 0.95) {
   df$spec_rank <- stats::ave(seq_len(nrow(df)), df$cell_id,
                              FUN = seq_along)
 
+  # Facet strips show words, not keys. The label is looked up from the cell
+  # id at drawing time, so the data of the plot keep the original cell ids.
+  # cell_id becomes a factor only to fix the order of the panels.
+  cell_order <- order_cells(df$cell_id, cell_labels)
+  df$cell_id <- factor(df$cell_id, levels = cell_order)
+  facet_labeller <- ggplot2::as_labeller(
+    function(cell_ids) label_cells(cell_ids, cell_labels)
+  )
+  point_size <- curve_point_size(max(table(df$cell_id)))
+
   aes_args <- if (!is.null(color_by)) {
     ggplot2::aes(x = .data$spec_rank, y = .data$b,
                  color = .data[[color_by]])
   } else {
     ggplot2::aes(x = .data$spec_rank, y = .data$b)
   }
-  ggplot2::ggplot(df, aes_args) +
+  plot <- ggplot2::ggplot(df, aes_args) +
     ggplot2::geom_hline(yintercept = 0, linetype = "dashed",
                         color = "grey50") +
     ggplot2::geom_errorbar(
       ggplot2::aes(ymin = .data$ci.lb, ymax = .data$ci.ub),
-      width = 0, alpha = 0.25
+      width = 0, alpha = 0.6, linewidth = 0.5
     ) +
-    ggplot2::geom_point(size = 0.9) +
+    ggplot2::geom_point(size = point_size) +
     ggplot2::facet_wrap(~cell_id, scales = "free_x",
-                        labeller = ggplot2::as_labeller(shorten_cell_label)) +
+                        labeller = facet_labeller) +
+    ggplot2::scale_x_continuous(breaks = specification_rank_breaks) +
     ggplot2::labs(
-      title = "Specification curves per estimand cell",
-      x = "specifications, ordered by effect size",
-      y = "Hedges' g",
+      title = title,
+      x = "Specification (ordered by effect size)",
+      y = sprintf("Pooled effect (%s) with 95%% CI", effect_label),
       caption = cut_caption
     ) +
     # coord_cartesian() zooms without dropping data, so an interval that
     # leaves the panel is still drawn up to its edge
     ggplot2::coord_cartesian(ylim = axis_limits) +
-    ggplot2::theme_minimal() +
-    ggplot2::theme(legend.position = "bottom")
+    theme_multiverse()
+
+  # A numeric colour column keeps ggplot2's continuous scale; the palette
+  # and the labels below are for the options of a fork.
+  if (!is.null(color_by) && !is.numeric(df[[color_by]])) {
+    option_keys <- sort(unique(as.character(df[[color_by]])))
+    option_colours <- stats::setNames(
+      fork_option_colours(length(option_keys)), option_keys
+    )
+    option_text <- stats::setNames(
+      label_options(option_keys, color_labels), option_keys
+    )
+    plot <- plot +
+      ggplot2::scale_colour_manual(
+        values = option_colours,
+        labels = option_text,
+        name = if (is.null(color_title)) humanize_key(color_by) else color_title
+      )
+  }
+  plot
 }
 
 #' Axis limits for a specification curve that one wide interval cannot dominate

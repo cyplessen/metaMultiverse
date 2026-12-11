@@ -4,7 +4,16 @@
 \alias{plot_grid_spec_curve}
 \title{Specification curve per estimand cell}
 \usage{
-plot_grid_spec_curve(result, color_by = NULL, ci_coverage = 0.95)
+plot_grid_spec_curve(
+  result,
+  color_by = NULL,
+  ci_coverage = 0.95,
+  cell_labels = NULL,
+  color_labels = NULL,
+  color_title = NULL,
+  title = NULL,
+  effect_label = "Hedges' g"
+)
 }
 \arguments{
 \item{result}{An \code{mv_grid_result}.}
@@ -18,6 +27,24 @@ point estimate. Intervals that reach further are drawn up to the edge of
 the panel and counted in the caption; no specification is removed. Use
 \code{ci_coverage = 1} to show every interval in full, which is what
 versions up to 0.4.1 did.}
+
+\item{cell_labels}{Optional named character vector with the facet label
+of each estimand cell. Names are either whole cell ids
+(\code{c("comparator=wl" = "Waitlist")}) or option keys
+(\code{c(wl = "Waitlist")}). Panels are drawn in the order of this
+vector; cells without a label follow.}
+
+\item{color_labels}{Optional named character vector with the legend label
+of each option of the \code{color_by} fork
+(\code{c(aggregate = "Aggregated per study")}).}
+
+\item{color_title}{Legend title. Default: the name of the \code{color_by}
+fork with underscores replaced by spaces.}
+
+\item{title}{Optional title. Default \code{NULL}: no title.}
+
+\item{effect_label}{Name of the effect size on the y axis. Default
+\code{"Hedges' g"}.}
 }
 \value{
 A ggplot object.
@@ -25,4 +52,45 @@ A ggplot object.
 \description{
 Classic magnitude-ordered specification curve, faceted by estimand cell
 so effect displays never mix estimands. Inference layer only.
+}
+\details{
+The figure is styled for print (\code{\link{theme_multiverse}}): no title
+by default, because journals set the figure title in the caption;
+colour-blind safe colours; points and intervals that stay visible at
+column width; and readable labels instead of the keys used in the code.
+Keys without a label are shown with underscores replaced by spaces
+(\code{all_controls} becomes "All controls"); pass \code{cell_labels} and
+\code{color_labels} for full wording.
+}
+\examples{
+\donttest{
+dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+cfg <- domain_config(
+  domain = "example",
+  forks = list(
+    fork("comparator", type = "data", decision = "changes_question",
+         family = "clinical", column = "comparator",
+         levels = list(wl = "wl", cau = "cau"),
+         justification = "Control condition changes the question"),
+    fork("ma_method", type = "analysis", decision = "uncertain",
+         family = "analytic", levels = c("reml", "pm"),
+         justification = "Both estimators are defensible"),
+    fork("dependency", type = "analysis", decision = "uncertain",
+         family = "analytic", levels = c("aggregate", "select_max"),
+         justification = "Both ways to handle dependent effects are defensible")
+  ),
+  estimand = list(population = "simulated adults",
+                  intervention = "simulated treatment",
+                  outcome = "symptoms", timepoint = "post-treatment")
+)
+result <- run_multiverse_grid(build_specification_grid(cfg, dat),
+                              progress = FALSE)
+plot_grid_spec_curve(
+  result,
+  color_by = "ma_method",
+  cell_labels = c(wl = "Waitlist", cau = "Care as usual"),
+  color_labels = c(reml = "REML", pm = "Paule-Mandel"),
+  color_title = "Estimator"
+)
+}
 }

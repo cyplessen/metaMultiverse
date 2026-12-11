@@ -17,8 +17,10 @@
 #' @param rho Legacy alias for \code{within_study_correlation}.
 #' @return An object of class \code{"mv_grid_result"}: list with
 #'   \code{results} (data frame: spec columns + b, ci.lb, ci.ub, pval, se,
-#'   tau2, i2, k, converged, method_label, ma_method_used, dependency_used),
-#'   \code{attrition} (ledger), \code{grid}, and \code{data}. The spec
+#'   tau2, i2, k, converged, method_label, ma_method_used, dependency_used,
+#'   k_studies), \code{attrition} (ledger), \code{grid}, and \code{data}.
+#'   \code{k_studies} is the number of studies in the specification;
+#'   \code{k} is what the estimator reports and can count effect sizes. The spec
 #'   columns \code{ma_method} and \code{dependency} are the coordinates of
 #'   the specification in the grid; \code{ma_method_used} and
 #'   \code{dependency_used} are the estimator and dependency strategy that
@@ -179,6 +181,10 @@ run_multiverse_grid <- function(grid, within_study_correlation = 0.6,
         # been run. These two columns state what was actually run.
         ma_method_used = ma_method,
         dependency_used = dependency,
+        # `k` is whatever the estimator counts (studies after aggregation,
+        # effect sizes for some modelled fits). Tables that say "studies"
+        # need the study count itself, so it is stored on its own.
+        k_studies = k_studies,
         stringsAsFactors = FALSE
       )
     )
