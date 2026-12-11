@@ -10,7 +10,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/cyplessen/metaMultiverse/blob/main/inst/CITATION)
+[`inst/CITATION`](https://github.com/cyplessen/metaMultiverse/blob/v0.4.4/inst/CITATION)
 
 Plessen, C. Y. (2026). metaMultiverse: Principled Multiverse
 Meta-Analysis in R. R package version 0.4.4.
