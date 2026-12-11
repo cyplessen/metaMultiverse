@@ -113,7 +113,8 @@ ggsave(file.path(output_dir, "figure2.pdf"), fig2, width = 5, height = 3.6)
 # Figures 3 and 4: the specification curve with its decision panel, so each
 # estimate can be traced to the options that produced it. First all
 # specifications together (the comparator rows say which clinical question
-# an estimate answers), then one principled multiverse on its own.
+# an estimate answers), then one principled multiverse on its own. Colour
+# shows the number of studies; color_by = "cell" would colour by comparator.
 fig3 <- plot_spec_curve(res, interactive = FALSE, labels = curve_labels)
 ggsave(file.path(output_dir, "figure3.png"), fig3,
        width = 7.5, height = 6, dpi = 600)

@@ -10,7 +10,8 @@ plot_decision_curve(
   labels = NULL,
   ylim_lower = NULL,
   ylim_upper = NULL,
-  interactive = FALSE
+  interactive = FALSE,
+  color_by = c("k", "cell")
 )
 }
 \arguments{
@@ -24,6 +25,9 @@ forks and options.}
 \item{ylim_lower, ylim_upper}{Limits of the effect axis, or \code{NULL}.}
 
 \item{interactive}{Return a plotly object instead of a ggplot.}
+
+\item{color_by}{\code{"k"} (number of studies) or \code{"cell"} (estimand
+cell).}
 }
 \value{
 A ggplot (two aligned panels) or a plotly object.
@@ -35,10 +39,14 @@ fork pipeline. See the section "Results of the fork pipeline" there.
 \details{
 Design, and why:
 \itemize{
-  \item Colour encodes the estimand cell, because that is the one
-    distinction a reader must not miss when all specifications are drawn
-    together. The same colour marks the specification in the lower panel,
-    so the eye can follow a column.
+  \item Colour encodes the number of studies by default
+    (\code{color_by = "k"}), as in the classic plot and in published
+    specification curves: specifications resting on many studies are dark,
+    those on few are light. Unlike the classic plot there is a legend, and
+    the palest yellow is left out because it disappears in print. With
+    \code{color_by = "cell"} colour encodes the estimand cell instead. The
+    same colour marks the specification in the lower panel, so the eye can
+    follow a column.
   \item The lower panel has one block per fork with the fork named once,
     instead of repeating the fork name on every row.
   \item The title of the effect axis sits above the upper panel. The two
@@ -46,9 +54,9 @@ Design, and why:
     far away from its axis by the long labels of the lower panel.
 }
 
-Fork: colour could instead encode the number of studies, as in the
-classic plot. That needs a second legend and says nothing about which
-question an estimate answers; the study count is in
-\code{\link{table_effects}}.
+Fork: which of the two colourings is the default. The number of studies
+was chosen because it is the established reading of a specification curve
+and the first block of the lower panel already says which question an
+estimate answers.
 }
 \keyword{internal}

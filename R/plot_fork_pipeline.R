@@ -80,10 +80,14 @@ declared_option_order <- function(result, fork_name, observed) {
 #'
 #' Design, and why:
 #' \itemize{
-#'   \item Colour encodes the estimand cell, because that is the one
-#'     distinction a reader must not miss when all specifications are drawn
-#'     together. The same colour marks the specification in the lower panel,
-#'     so the eye can follow a column.
+#'   \item Colour encodes the number of studies by default
+#'     (\code{color_by = "k"}), as in the classic plot and in published
+#'     specification curves: specifications resting on many studies are dark,
+#'     those on few are light. Unlike the classic plot there is a legend, and
+#'     the palest yellow is left out because it disappears in print. With
+#'     \code{color_by = "cell"} colour encodes the estimand cell instead. The
+#'     same colour marks the specification in the lower panel, so the eye can
+#'     follow a column.
 #'   \item The lower panel has one block per fork with the fork named once,
 #'     instead of repeating the fork name on every row.
 #'   \item The title of the effect axis sits above the upper panel. The two
@@ -91,10 +95,10 @@ declared_option_order <- function(result, fork_name, observed) {
 #'     far away from its axis by the long labels of the lower panel.
 #' }
 #'
-#' Fork: colour could instead encode the number of studies, as in the
-#' classic plot. That needs a second legend and says nothing about which
-#' question an estimate answers; the study count is in
-#' \code{\link{table_effects}}.
+#' Fork: which of the two colourings is the default. The number of studies
+#' was chosen because it is the established reading of a specification curve
+#' and the first block of the lower panel already says which question an
+#' estimate answers.
 #'
 #' @param result An \code{mv_grid_result}.
 #' @param cell Estimand cell id, or \code{NULL} for all cells together.
@@ -102,11 +106,15 @@ declared_option_order <- function(result, fork_name, observed) {
 #'   forks and options.
 #' @param ylim_lower,ylim_upper Limits of the effect axis, or \code{NULL}.
 #' @param interactive Return a plotly object instead of a ggplot.
+#' @param color_by \code{"k"} (number of studies) or \code{"cell"} (estimand
+#'   cell).
 #' @return A ggplot (two aligned panels) or a plotly object.
 #' @keywords internal
 plot_decision_curve <- function(result, cell = NULL, labels = NULL,
                                 ylim_lower = NULL, ylim_upper = NULL,
-                                interactive = FALSE) {
+                                interactive = FALSE,
+                                color_by = c("k", "cell")) {
+  color_by <- match.arg(color_by)
   check_named_labels(labels, "labels")
   data <- grid_cell_for_plot(result, cell)
   # ties keep their order in the results, so the same results always give
@@ -121,10 +129,48 @@ plot_decision_curve <- function(result, cell = NULL, labels = NULL,
   cell_text <- stats::setNames(label_cells(cell_order, labels), cell_order)
   several_cells <- length(cell_order) > 1
 
+  # What colour stands for, and the matching scales for the intervals (upper
+  # panel) and the marks (lower panel).
+  if (color_by == "k") {
+    data$colour_value <- data[[.plot_study_count_column(data)]]
+    study_range <- range(data$colour_value)
+    # `end = 0.9` leaves out the palest yellow of the palette
+    colour_scale <- ggplot2::scale_colour_viridis_c(
+      option = "C", direction = -1, end = 0.9, limits = study_range,
+      breaks = whole_number_breaks,
+      # the bar is named in the line above it (see `panel_heading`); a
+      # legend title beside a horizontal bar collides with its numbers
+      name = NULL,
+      guide = ggplot2::guide_colourbar(barwidth = 8, barheight = 0.5)
+    )
+    fill_scale <- ggplot2::scale_fill_viridis_c(
+      option = "C", direction = -1, end = 0.9, limits = study_range,
+      guide = "none"
+    )
+    # when every specification has the same number of studies the bar would
+    # show one colour and explain nothing
+    show_legend <- study_range[1] < study_range[2]
+    panel_heading <- if (show_legend) {
+      "Pooled effect (Hedges' g) with 95% CI. Colour: number of studies"
+    } else {
+      "Pooled effect (Hedges' g) with 95% CI"
+    }
+  } else {
+    panel_heading <- "Pooled effect (Hedges' g) with 95% CI"
+    data$colour_value <- data$cell_id
+    colour_scale <- ggplot2::scale_colour_manual(
+      values = cell_colours, labels = cell_text, name = NULL
+    )
+    fill_scale <- ggplot2::scale_fill_manual(values = cell_colours,
+                                             guide = "none")
+    show_legend <- several_cells
+  }
+
   # ---- upper panel: estimates with intervals --------------------------------
   curve <- ggplot2::ggplot(
     data,
-    ggplot2::aes(x = .data$spec_rank, y = .data$b, colour = .data$cell_id)
+    ggplot2::aes(x = .data$spec_rank, y = .data$b,
+                 colour = .data$colour_value)
   ) +
     ggplot2::geom_hline(yintercept = 0, linetype = "dashed",
                         colour = "grey50") +
@@ -136,19 +182,18 @@ plot_decision_curve <- function(result, cell = NULL, labels = NULL,
     ggplot2::geom_point(colour = "white",
                         size = curve_point_size(n_specs) + 0.6) +
     ggplot2::geom_point(size = curve_point_size(n_specs) - 0.2) +
-    ggplot2::scale_colour_manual(values = cell_colours, labels = cell_text,
-                                 name = NULL) +
+    colour_scale +
     ggplot2::scale_x_continuous(limits = c(0.4, n_specs + 0.6),
                                 expand = c(0, 0)) +
     ggplot2::coord_cartesian(ylim = decision_curve_limits(data, ylim_lower,
                                                           ylim_upper)) +
     ggplot2::labs(x = NULL, y = NULL,
-                  subtitle = "Pooled effect (Hedges' g) with 95% CI") +
+                  subtitle = panel_heading) +
     theme_multiverse() +
     ggplot2::theme(
       axis.text.x = ggplot2::element_blank(),
       axis.ticks.x = ggplot2::element_blank(),
-      legend.position = if (several_cells) "top" else "none",
+      legend.position = if (show_legend) "top" else "none",
       legend.justification = "left",
       plot.margin = ggplot2::margin(5.5, 5.5, 2, 5.5)
     )
@@ -169,7 +214,7 @@ plot_decision_curve <- function(result, cell = NULL, labels = NULL,
       row_id = paste(fork_name, as.character(data[[fork_name]][used]),
                      sep = "\r"),
       spec_rank = data$spec_rank[used],
-      cell_id = data$cell_id[used],
+      colour_value = data$colour_value[used],
       stringsAsFactors = FALSE
     )
   }))
@@ -189,11 +234,12 @@ plot_decision_curve <- function(result, cell = NULL, labels = NULL,
 
   panel <- ggplot2::ggplot(
     marks,
-    ggplot2::aes(x = .data$spec_rank, y = .data$row_id, fill = .data$cell_id)
+    ggplot2::aes(x = .data$spec_rank, y = .data$row_id,
+                 fill = .data$colour_value)
   ) +
     # narrower than one step, so neighbouring specifications stay apart
     ggplot2::geom_tile(width = 0.8, height = 0.72) +
-    ggplot2::scale_fill_manual(values = cell_colours, guide = "none") +
+    fill_scale +
     ggplot2::scale_x_continuous(limits = c(0.4, n_specs + 0.6),
                                 expand = c(0, 0),
                                 breaks = specification_rank_breaks) +
@@ -224,6 +270,12 @@ plot_decision_curve <- function(result, cell = NULL, labels = NULL,
   n_rows <- length(row_levels)
   cowplot::plot_grid(curve, panel, ncol = 1, align = "v", axis = "lr",
                      rel_heights = c(1, 0.3 + 0.075 * n_rows))
+}
+
+# Breaks for a count: there are no 11.5 studies
+whole_number_breaks <- function(limits) {
+  breaks <- unique(round(pretty(limits, n = 4)))
+  breaks[breaks >= limits[1] & breaks <= limits[2]]
 }
 
 # Limits of the effect axis: every interval in full unless the caller sets

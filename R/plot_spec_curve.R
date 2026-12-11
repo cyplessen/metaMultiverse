@@ -39,6 +39,10 @@
 #'   package (\code{reml}, \code{ma_method}, \code{aggregate}, ...) already
 #'   have a wording; anything else is shown with underscores replaced by
 #'   spaces.
+#' @param color_by For an \code{mv_grid_result}: what colour stands for.
+#'   \code{"k"} (default) is the number of studies of a specification, dark
+#'   for many and light for few, as in the classic plot. \code{"cell"} is
+#'   the estimand cell (the clinical question).
 #' @param ... Additional arguments (currently unused)
 #'
 #' @return A plotly object if interactive = TRUE, otherwise a ggplot2 object
@@ -50,9 +54,12 @@
 #' per fork and one row per option; a mark says which option a specification
 #' used.
 #'
-#' With \code{cell = NULL} all specifications are drawn together. Colour
-#' (with a legend) and the first block of the lower panel say which clinical
-#' question each estimate answers. Estimates of different questions are shown
+#' Colour shows the number of studies behind each estimate, or the estimand
+#' cell (\code{color_by}); either way with a legend.
+#'
+#' With \code{cell = NULL} all specifications are drawn together. The first
+#' block of the lower panel says which clinical question each estimate
+#' answers. Estimates of different questions are shown
 #' side by side, but no summary across them is drawn. With
 #' \code{cell = "<cell id>"} one principled multiverse is drawn, with the
 #' forks that vary within it.
@@ -136,6 +143,7 @@ plot_spec_curve <- function(x,
                             multiverse = NULL,
                             cell = NULL,
                             labels = NULL,
+                            color_by = c("k", "cell"),
                             ...) {
 
   # Results of the fork pipeline get their own drawing code: they are a new
@@ -145,7 +153,8 @@ plot_spec_curve <- function(x,
     return(plot_decision_curve(x, cell = cell, labels = labels,
                                ylim_lower = ylim_lower,
                                ylim_upper = ylim_upper,
-                               interactive = interactive))
+                               interactive = interactive,
+                               color_by = match.arg(color_by)))
   }
   if (!is.null(cell) || !is.null(labels)) {
     stop("`cell` and `labels` are for results of run_multiverse_grid() only.",

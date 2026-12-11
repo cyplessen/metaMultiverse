@@ -347,6 +347,12 @@ test_that("plot_spec_curve() draws all cells together and one cell alone", {
   curve_one <- plot_spec_curve(res_pub, cell = "comparator=cau",
                                interactive = FALSE)
   expect_s3_class(curve_one, "ggplot")
+  # colour by clinical question instead of the number of studies
+  expect_s3_class(plot_spec_curve(res_pub, interactive = FALSE,
+                                  color_by = "cell"), "ggplot")
+  expect_error(plot_spec_curve(res_pub, interactive = FALSE,
+                               color_by = "rank"), "should be one of")
+  expect_equal(whole_number_breaks(c(11, 13)), c(11, 12, 13))
   # a result in which only one cell survived needs no `cell`
   survivor <- res_pub
   survivor$results <- survivor$results[

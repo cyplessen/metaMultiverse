@@ -289,10 +289,12 @@ plot_two_layer(res, "comparator=cau")
 ### Specification curve with its decisions
 
 `plot_spec_curve()` adds a lower panel that shows which options produced
-each estimate. It has two views. Without `cell`, all specifications are
-drawn together; colour and the first rows of the lower panel say which
-clinical question an estimate answers. Nothing is pooled across questions:
-the plot shows the estimates side by side and draws no overall summary.
+each estimate. Colour shows the number of studies behind an estimate: dark
+for many, light for few (`color_by = "cell"` colours by clinical question
+instead). The plot has two views. Without `cell`, all specifications are
+drawn together, and the first block of the lower panel says which clinical
+question an estimate answers. Nothing is pooled across questions: the plot
+shows the estimates side by side and draws no overall summary.
 
 ```{r spec-curve-all, fig.height = 6}
 plot_spec_curve(res, interactive = FALSE,
