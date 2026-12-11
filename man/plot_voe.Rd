@@ -69,7 +69,8 @@ no factor levels in the tooltip. For a \code{pre_post_multiverse} object,
 \item{cell}{For an \code{mv_grid_result}: which specifications to draw.
 \code{NULL} (default) draws all specifications of the inference layer
 together, coloured by estimand cell. A cell id
-(\code{"comparator=cau"}) draws that principled multiverse on its own.}
+(\code{"comparator=cau"}) draws that principled multiverse on its own;
+a vector of cell ids draws those multiverses together.}
 
 \item{cell_labels}{For an \code{mv_grid_result}: optional named character
 vector with the legend label of each estimand cell, as in
@@ -104,6 +105,9 @@ percentile lines are drawn, because they would summarise estimates across
 different clinical questions. With \code{cell = "<cell id>"} the dotted
 vertical lines mark the percentiles given in \code{vertical_lines} within
 that cell.
+
+With \code{interactive = TRUE} a click on a clinical question in the
+legend hides or shows its specifications; a double click shows it alone.
 
 \code{cutoff}, \code{x_limits}, \code{vertical_lines}, \code{hline_value}
 and \code{interactive} apply as usual; the remaining arguments belong to

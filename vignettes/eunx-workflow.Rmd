@@ -289,23 +289,49 @@ plot_two_layer(res, "comparator=cau")
 ### Specification curve with its decisions
 
 `plot_spec_curve()` adds a lower panel that shows which options produced
-each estimate. Colour shows the number of studies behind an estimate: dark
-for many, light for few (`color_by = "cell"` colours by clinical question
-instead). The plot has two views. Without `cell`, all specifications are
-drawn together, and the first block of the lower panel says which clinical
-question an estimate answers. Nothing is pooled across questions: the plot
-shows the estimates side by side and draws no overall summary.
+each estimate. Which specifications are drawn is chosen with `cell`.
+Without it, all specifications are drawn together; colour and the first
+block of the lower panel say which clinical question an estimate answers.
+Nothing is pooled across questions: the plot shows the estimates side by
+side and draws no overall summary.
 
 ```{r spec-curve-all, fig.height = 6}
-plot_spec_curve(res, interactive = FALSE,
-                labels = c(comparator_labels, comparator = "Comparator"))
+curve_labels <- c(comparator_labels, comparator = "Comparator")
+plot_spec_curve(res, interactive = FALSE, labels = curve_labels)
 ```
 
-With `cell`, one principled multiverse is drawn on its own, with the forks
-that vary within it:
+With one cell id, that principled multiverse is drawn on its own, with the
+forks that vary within it:
 
 ```{r spec-curve-cell, fig.height = 5}
-plot_spec_curve(res, cell = "comparator=cau", interactive = FALSE)
+plot_spec_curve(res, cell = "comparator=cau", interactive = FALSE,
+                labels = curve_labels)
+```
+
+Several cell ids draw a selection together, ranked among themselves:
+
+```{r spec-curve-two, fig.height = 5.5}
+plot_spec_curve(res, cell = c("comparator=wl", "comparator=cau"),
+                interactive = FALSE, labels = curve_labels)
+```
+
+Colour can instead show the number of studies behind each estimate, dark
+for many and light for few. This is the heat colouring of the classic plot
+and of published specification curves:
+
+```{r spec-curve-heat, fig.height = 6}
+plot_spec_curve(res, interactive = FALSE, labels = curve_labels,
+                color_by = "k")
+```
+
+With `interactive = TRUE` (the default) the figure is a plotly widget for
+exploring results on screen. A click on a clinical question in the legend
+hides or shows its specifications in both panels; a double click shows it
+alone. The positions on the specification axis stay as they are, so use
+`cell` when a selection should be ranked among itself.
+
+```{r spec-curve-interactive, eval = FALSE}
+plot_spec_curve(res, labels = curve_labels)
 ```
 
 ### Vibration of effects
@@ -326,8 +352,9 @@ the estimates in that cell:
 plot_voe(res, cell = "comparator=cau", interactive = FALSE)
 ```
 
-Set `interactive = TRUE` (the default) for a version with hover text, for
-exploring the results on screen.
+`cell` takes several cell ids here as well, and with `interactive = TRUE`
+(the default) the clinical questions can be switched on and off in the
+legend.
 
 ### Tables
 

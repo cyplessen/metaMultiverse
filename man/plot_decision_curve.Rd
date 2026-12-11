@@ -11,13 +11,14 @@ plot_decision_curve(
   ylim_lower = NULL,
   ylim_upper = NULL,
   interactive = FALSE,
-  color_by = c("k", "cell")
+  color_by = c("cell", "k")
 )
 }
 \arguments{
 \item{result}{An \code{mv_grid_result}.}
 
-\item{cell}{Estimand cell id, or \code{NULL} for all cells together.}
+\item{cell}{Character vector of estimand cell ids, or \code{NULL} for
+all cells together.}
 
 \item{labels}{\code{NULL} or a named character vector with the wording of
 forks and options.}
@@ -39,13 +40,14 @@ fork pipeline. See the section "Results of the fork pipeline" there.
 \details{
 Design, and why:
 \itemize{
-  \item Colour encodes the number of studies by default
-    (\code{color_by = "k"}), as in the classic plot and in published
-    specification curves: specifications resting on many studies are dark,
-    those on few are light. Unlike the classic plot there is a legend, and
-    the palest yellow is left out because it disappears in print. With
-    \code{color_by = "cell"} colour encodes the estimand cell instead. The
-    same colour marks the specification in the lower panel, so the eye can
+  \item Colour encodes the estimand cell by default
+    (\code{color_by = "cell"}), because that is the one distinction a
+    reader must not miss when several cells are drawn together. With
+    \code{color_by = "k"} colour encodes the number of studies, as in the
+    classic plot and in published specification curves: dark for many,
+    light for few. Unlike the classic plot there is a legend, and the
+    palest yellow is left out because it disappears in print. The same
+    colour marks the specification in the lower panel, so the eye can
     follow a column.
   \item The lower panel has one block per fork with the fork named once,
     instead of repeating the fork name on every row.
@@ -54,9 +56,9 @@ Design, and why:
     far away from its axis by the long labels of the lower panel.
 }
 
-Fork: which of the two colourings is the default. The number of studies
-was chosen because it is the established reading of a specification curve
-and the first block of the lower panel already says which question an
-estimate answers.
+Fork: which of the two colourings is the default. The estimand cell was
+chosen (Yves, December 2026): grouping by clinical question is what the
+fork pipeline is about; the number of studies is one argument away and is
+also reported by \code{\link{table_effects}}.
 }
 \keyword{internal}

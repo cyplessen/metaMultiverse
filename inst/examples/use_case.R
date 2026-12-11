@@ -114,7 +114,10 @@ ggsave(file.path(output_dir, "figure2.pdf"), fig2, width = 5, height = 3.6)
 # estimate can be traced to the options that produced it. First all
 # specifications together (the comparator rows say which clinical question
 # an estimate answers), then one principled multiverse on its own. Colour
-# shows the number of studies; color_by = "cell" would colour by comparator.
+# shows the comparator; color_by = "k" would show the number of studies
+# (heat colouring), and cell = c("comparator=wl", "comparator=cau") would
+# draw a selection. interactive = TRUE gives a version for the screen in
+# which comparators are switched on and off in the legend.
 fig3 <- plot_spec_curve(res, interactive = FALSE, labels = curve_labels)
 ggsave(file.path(output_dir, "figure3.png"), fig3,
        width = 7.5, height = 6, dpi = 600)

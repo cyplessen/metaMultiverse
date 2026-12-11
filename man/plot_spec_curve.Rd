@@ -14,7 +14,7 @@ plot_spec_curve(
   multiverse = NULL,
   cell = NULL,
   labels = NULL,
-  color_by = c("k", "cell"),
+  color_by = c("cell", "k"),
   ...
 )
 }
@@ -54,7 +54,9 @@ they come from more than one multiverse.}
 \item{cell}{For an \code{mv_grid_result}: which specifications to draw.
 \code{NULL} (default) draws all specifications of the inference layer
 together. A cell id (\code{"comparator=cau"}) draws that principled
-multiverse on its own.}
+multiverse on its own. Several cell ids
+(\code{c("comparator=cau", "comparator=wl")}) draw those multiverses
+together, ranked among themselves.}
 
 \item{labels}{For an \code{mv_grid_result}: optional named character
 vector with the wording of forks and options, for example
@@ -64,9 +66,9 @@ have a wording; anything else is shown with underscores replaced by
 spaces.}
 
 \item{color_by}{For an \code{mv_grid_result}: what colour stands for.
-\code{"k"} (default) is the number of studies of a specification, dark
-for many and light for few, as in the classic plot. \code{"cell"} is
-the estimand cell (the clinical question).}
+\code{"cell"} (default) is the estimand cell (the clinical question).
+\code{"k"} is the number of studies of a specification, dark for many
+and light for few, as in the classic plot.}
 
 \item{...}{Additional arguments (currently unused)}
 }
@@ -119,15 +121,21 @@ inference layer is shown. The upper panel shows each pooled effect with its
 per fork and one row per option; a mark says which option a specification
 used.
 
-Colour shows the number of studies behind each estimate, or the estimand
-cell (\code{color_by}); either way with a legend.
+Colour shows the estimand cell, or the number of studies behind each
+estimate (\code{color_by}); either way with a legend.
 
-With \code{cell = NULL} all specifications are drawn together. The first
-block of the lower panel says which clinical question each estimate
-answers. Estimates of different questions are shown
+With \code{cell = NULL} all specifications are drawn together. Colour and
+the first block of the lower panel say which clinical question each
+estimate answers. Estimates of different questions are shown
 side by side, but no summary across them is drawn. With
 \code{cell = "<cell id>"} one principled multiverse is drawn, with the
-forks that vary within it.
+forks that vary within it; a vector of cell ids selects several.
+
+With \code{interactive = TRUE} a click on a clinical question in the
+legend hides or shows its specifications in both panels, and a double
+click shows that question alone. The positions on the specification axis
+stay as they are; to rank a selection among itself, pass it as
+\code{cell}.
 
 \code{ylim_lower} and \code{ylim_upper} apply as usual.
 \code{colorblind_friendly}, \code{factors} and \code{multiverse} belong

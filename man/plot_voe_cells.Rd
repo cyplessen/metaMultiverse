@@ -18,7 +18,8 @@ plot_voe_cells(
 \arguments{
 \item{result}{An \code{mv_grid_result}.}
 
-\item{cell}{Estimand cell id, or \code{NULL} for all cells together.}
+\item{cell}{Character vector of estimand cell ids, or \code{NULL} for
+all cells together.}
 
 \item{cell_labels}{\code{NULL} or a named character vector of cell labels.}
 

@@ -299,9 +299,8 @@ test_that("plot_spec_curve() and plot_voe() check `cell` and labels", {
   expect_error(plot_spec_curve(res_pub, cell = "comparator=none",
                                interactive = FALSE),
                "No converged inference specs")
-  expect_error(plot_voe(res_pub, cell = c("comparator=cau", "comparator=wl"),
-                        interactive = FALSE),
-               "exactly one estimand cell")
+  expect_error(plot_voe(res_pub, cell = character(0), interactive = FALSE),
+               "character vector of estimand cell ids")
   expect_error(plot_spec_curve(res_pub, interactive = FALSE,
                                labels = "Waitlist"),
                "named character vector")
@@ -347,9 +346,9 @@ test_that("plot_spec_curve() draws all cells together and one cell alone", {
   curve_one <- plot_spec_curve(res_pub, cell = "comparator=cau",
                                interactive = FALSE)
   expect_s3_class(curve_one, "ggplot")
-  # colour by clinical question instead of the number of studies
+  # heat by number of studies instead of colour by clinical question
   expect_s3_class(plot_spec_curve(res_pub, interactive = FALSE,
-                                  color_by = "cell"), "ggplot")
+                                  color_by = "k"), "ggplot")
   expect_error(plot_spec_curve(res_pub, interactive = FALSE,
                                color_by = "rank"), "should be one of")
   expect_equal(whole_number_breaks(c(11, 13)), c(11, 12, 13))
@@ -364,6 +363,49 @@ test_that("plot_spec_curve() draws all cells together and one cell alone", {
   automatic <- decision_curve_limits(inference_pub)
   expect_lt(automatic[1], min(inference_pub$ci.lb))
   expect_gt(automatic[2], max(inference_pub$ci.ub))
+})
+
+test_that("a selection of cells is drawn together, ranked among itself", {
+  two <- c("comparator=wl", "comparator=cau")
+  selected <- grid_cell_for_plot(res_pub, two)
+  expect_setequal(unique(selected$cell_id), two)
+  expect_equal(nrow(selected), sum(inference_pub$cell_id %in% two))
+  # naming a cell twice does not duplicate its specifications
+  expect_equal(nrow(grid_cell_for_plot(res_pub, c(two, two))), nrow(selected))
+  # a cell without specifications is named in the error
+  expect_error(grid_cell_for_plot(res_pub, c("comparator=wl",
+                                              "comparator=none")),
+               "comparator=none")
+
+  expect_s3_class(plot_spec_curve(res_pub, cell = two, interactive = FALSE),
+                  "ggplot")
+  cloud <- plot_voe(res_pub, cell = two, interactive = FALSE)
+  expect_setequal(as.character(unique(cloud$data$cell_id)), two)
+})
+
+test_that("interactive plots: one legend entry per cell that switches all its pieces", {
+  cell_text <- c(wl = "Waitlist", cau = "Care as usual",
+                 all_controls = "Any control")
+  for (widget in list(
+    plot_spec_curve(res_pub, labels = cell_text),
+    plot_voe(res_pub, cell_labels = cell_text)
+  )) {
+    expect_s3_class(widget, "plotly")
+    traces <- widget$x$data
+    groups <- vapply(traces, function(trace) {
+      if (is.null(trace$legendgroup)) NA_character_ else trace$legendgroup
+    }, character(1))
+    shown <- vapply(traces, function(trace) isTRUE(trace$showlegend),
+                    logical(1))
+    # exactly one entry per cell, carrying the readable label
+    expect_setequal(groups[shown], unique(inference_pub$cell_id))
+    expect_equal(sum(shown), 3)
+    entry_names <- vapply(traces[shown], function(trace) trace$name,
+                          character(1))
+    expect_setequal(entry_names, unname(cell_text))
+  }
+  # the heat version has no cells in the legend and still builds
+  expect_s3_class(plot_spec_curve(res_pub, color_by = "k"), "plotly")
 })
 
 test_that("plot_voe() on all cells: coloured by cell, no pooled percentiles", {

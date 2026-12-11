@@ -38,10 +38,16 @@ changes; estimates, the classic `wf_` pipeline and its plots do not.
   together; `cell = "<cell id>"` draws one principled multiverse on its own.
   Figures for these results are drawn for print. Nothing changes for results
   of the classic pipeline.
-    * `plot_spec_curve()`: colour shows the number of studies behind each
-      estimate, as in the classic plot, now with a legend and without the
-      palest yellow; `color_by = "cell"` colours by clinical question
-      instead. The lower panel has one block per fork, named
+    * `cell` also takes several cell ids, to draw a selection of principled
+      multiverses together, ranked among themselves.
+    * With `interactive = TRUE` a click on a clinical question in the legend
+      hides or shows its specifications (in both panels of the specification
+      curve); a double click shows it alone.
+    * `plot_spec_curve()`: colour shows the clinical question by default
+      (`color_by = "cell"`). `color_by = "k"` gives the heat colouring of the
+      classic plot and of published specification curves, by number of
+      studies (dark for many, light for few), now with a colour bar and
+      without the palest yellow. The lower panel has one block per fork, named
       once, with one row per option in the order the options were declared.
       The new argument `labels` sets the wording of forks and options.
     * `plot_voe()`: points are coloured by estimand cell (`cell_labels` sets

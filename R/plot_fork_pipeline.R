@@ -10,7 +10,8 @@
 #' its own.
 #'
 #' @param result An \code{mv_grid_result}.
-#' @param cell Estimand cell id, or \code{NULL} for all cells.
+#' @param cell Character vector of estimand cell ids, or \code{NULL} for
+#'   all cells.
 #' @return Data frame of converged inference specifications.
 #' @keywords internal
 grid_cell_for_plot <- function(result, cell = NULL) {
@@ -23,10 +24,15 @@ grid_cell_for_plot <- function(result, cell = NULL) {
     }
     return(inference)
   }
-  if (!is.character(cell) || length(cell) != 1) {
-    stop("`cell` must name exactly one estimand cell.", call. = FALSE)
+  if (!is.character(cell) || length(cell) == 0 || anyNA(cell)) {
+    stop("`cell` must be a character vector of estimand cell ids.",
+         call. = FALSE)
   }
-  cell_slice(result, cell)
+  # cell_slice() checks each cell and says which one has no specifications
+  selected <- lapply(unique(cell), function(cell_id) {
+    cell_slice(result, cell_id)
+  })
+  do.call(rbind, selected)
 }
 
 #' Forks shown in the decision panel of a grid result
@@ -80,13 +86,14 @@ declared_option_order <- function(result, fork_name, observed) {
 #'
 #' Design, and why:
 #' \itemize{
-#'   \item Colour encodes the number of studies by default
-#'     (\code{color_by = "k"}), as in the classic plot and in published
-#'     specification curves: specifications resting on many studies are dark,
-#'     those on few are light. Unlike the classic plot there is a legend, and
-#'     the palest yellow is left out because it disappears in print. With
-#'     \code{color_by = "cell"} colour encodes the estimand cell instead. The
-#'     same colour marks the specification in the lower panel, so the eye can
+#'   \item Colour encodes the estimand cell by default
+#'     (\code{color_by = "cell"}), because that is the one distinction a
+#'     reader must not miss when several cells are drawn together. With
+#'     \code{color_by = "k"} colour encodes the number of studies, as in the
+#'     classic plot and in published specification curves: dark for many,
+#'     light for few. Unlike the classic plot there is a legend, and the
+#'     palest yellow is left out because it disappears in print. The same
+#'     colour marks the specification in the lower panel, so the eye can
 #'     follow a column.
 #'   \item The lower panel has one block per fork with the fork named once,
 #'     instead of repeating the fork name on every row.
@@ -95,13 +102,14 @@ declared_option_order <- function(result, fork_name, observed) {
 #'     far away from its axis by the long labels of the lower panel.
 #' }
 #'
-#' Fork: which of the two colourings is the default. The number of studies
-#' was chosen because it is the established reading of a specification curve
-#' and the first block of the lower panel already says which question an
-#' estimate answers.
+#' Fork: which of the two colourings is the default. The estimand cell was
+#' chosen (Yves, December 2026): grouping by clinical question is what the
+#' fork pipeline is about; the number of studies is one argument away and is
+#' also reported by \code{\link{table_effects}}.
 #'
 #' @param result An \code{mv_grid_result}.
-#' @param cell Estimand cell id, or \code{NULL} for all cells together.
+#' @param cell Character vector of estimand cell ids, or \code{NULL} for
+#'   all cells together.
 #' @param labels \code{NULL} or a named character vector with the wording of
 #'   forks and options.
 #' @param ylim_lower,ylim_upper Limits of the effect axis, or \code{NULL}.
@@ -113,7 +121,7 @@ declared_option_order <- function(result, fork_name, observed) {
 plot_decision_curve <- function(result, cell = NULL, labels = NULL,
                                 ylim_lower = NULL, ylim_upper = NULL,
                                 interactive = FALSE,
-                                color_by = c("k", "cell")) {
+                                color_by = c("cell", "k")) {
   color_by <- match.arg(color_by)
   check_named_labels(labels, "labels")
   data <- grid_cell_for_plot(result, cell)
@@ -178,9 +186,13 @@ plot_decision_curve <- function(result, cell = NULL, labels = NULL,
       ggplot2::aes(ymin = .data$ci.lb, ymax = .data$ci.ub),
       linewidth = if (n_specs <= 100) 0.7 else 0.4
     ) +
-    # white ring under the point keeps it apart from its own interval
-    ggplot2::geom_point(colour = "white",
-                        size = curve_point_size(n_specs) + 0.6) +
+    # white ring under the point keeps it apart from its own interval (print
+    # only: in the interactive figure the ring would stay behind as a white
+    # dot when its cell is hidden)
+    list(if (!isTRUE(interactive)) {
+      ggplot2::geom_point(colour = "white",
+                          size = curve_point_size(n_specs) + 0.6)
+    }) +
     ggplot2::geom_point(size = curve_point_size(n_specs) - 0.2) +
     colour_scale +
     ggplot2::scale_x_continuous(limits = c(0.4, n_specs + 0.6),
@@ -259,10 +271,38 @@ plot_decision_curve <- function(result, cell = NULL, labels = NULL,
     )
 
   if (isTRUE(interactive)) {
-    return(plotly::subplot(
-      plotly::ggplotly(curve), plotly::ggplotly(panel),
-      nrows = 2, shareX = TRUE, heights = c(0.45, 0.55)
-    ))
+    # plotly cannot draw the blocks of the print version (it rotates and
+    # overlaps their names), so the interactive lower panel is one block
+    # whose rows carry the fork name in bold in front of the option.
+    fork_of_row <- label_options(sub("\r.*$", "", row_levels), labels)
+    interactive_text <- stats::setNames(
+      paste0("<b>", fork_of_row, "</b>  ", row_text(row_levels)), row_levels
+    )
+    panel_interactive <- ggplot2::ggplot(
+      marks,
+      ggplot2::aes(x = .data$spec_rank, y = .data$row_id,
+                   fill = .data$colour_value)
+    ) +
+      ggplot2::geom_tile(width = 0.8, height = 0.72) +
+      fill_scale +
+      ggplot2::scale_x_continuous(limits = c(0.4, n_specs + 0.6),
+                                  expand = c(0, 0),
+                                  breaks = specification_rank_breaks) +
+      ggplot2::scale_y_discrete(labels = interactive_text) +
+      ggplot2::labs(x = "Specification (ordered by effect size)", y = NULL) +
+      theme_multiverse()
+    widget <- plotly::subplot(
+      plotly::ggplotly(curve, tooltip = c("x", "y")),
+      plotly::ggplotly(panel_interactive, tooltip = "x"),
+      nrows = 2, shareX = TRUE, heights = c(0.45, 0.55), titleX = TRUE
+    )
+    built <- plotly::plotly_build(widget)
+    # room for the row labels, whatever their length
+    built$x$layout$yaxis2$automargin <- TRUE
+    if (color_by == "cell") {
+      built <- link_cells_in_legend(built, cell_text)
+    }
+    return(built)
   }
 
   # The lower panel grows with its number of rows, so rows keep about the
@@ -270,6 +310,42 @@ plot_decision_curve <- function(result, cell = NULL, labels = NULL,
   n_rows <- length(row_levels)
   cowplot::plot_grid(curve, panel, ncol = 1, align = "v", axis = "lr",
                      rel_heights = c(1, 0.3 + 0.075 * n_rows))
+}
+
+#' One legend entry per estimand cell that switches both panels
+#'
+#' The interactive figure is made of many pieces (intervals, points and one
+#' set of marks per block of the lower panel). plotly already groups them by
+#' estimand cell; this function gives each group one legend entry with the
+#' readable cell label. A click on the entry then hides or shows the cell in
+#' both panels, and a double click shows it alone.
+#'
+#' The positions on the specification axis do not change when a cell is
+#' hidden, so the hidden specifications leave gaps. To rank a selection of
+#' cells among itself, pass the selection as \code{cell}.
+#'
+#' @param built A built plotly object (from \code{plotly::plotly_build()}).
+#' @param cell_text Named character vector: cell id = label.
+#' @return The plotly object with its legend entries set.
+#' @keywords internal
+link_cells_in_legend <- function(built, cell_text) {
+  cells_with_entry <- character(0)
+  for (i in seq_along(built$x$data)) {
+    cell_id <- built$x$data[[i]]$legendgroup
+    if (is.null(cell_id) || !cell_id %in% names(cell_text)) {
+      next
+    }
+    built$x$data[[i]]$name <- cell_text[[cell_id]]
+    # the first piece of a cell carries its legend entry, the others follow
+    built$x$data[[i]]$showlegend <- !cell_id %in% cells_with_entry
+    cells_with_entry <- union(cells_with_entry, cell_id)
+  }
+  built$x$layout$showlegend <- TRUE
+  # above the plot and clear of plotly's toolbar
+  built$x$layout$legend <- list(orientation = "h", x = 0, y = 1.1,
+                                title = list(text = ""))
+  built$x$layout$margin$t <- 70
+  built
 }
 
 # Breaks for a count: there are no 11.5 studies
@@ -307,7 +383,8 @@ decision_curve_limits <- function(data, ylim_lower = NULL, ylim_upper = NULL) {
 #' }
 #'
 #' @param result An \code{mv_grid_result}.
-#' @param cell Estimand cell id, or \code{NULL} for all cells together.
+#' @param cell Character vector of estimand cell ids, or \code{NULL} for
+#'   all cells together.
 #' @param cell_labels \code{NULL} or a named character vector of cell labels.
 #' @param cutoff Minimum number of studies of a specification.
 #' @param x_limits Limits of the effect axis, or \code{NULL}.
@@ -374,8 +451,12 @@ plot_voe_cells <- function(result, cell = NULL, cell_labels = NULL,
     ggplot2::annotate("text", x = Inf, y = hline_value, hjust = 1.1,
                       vjust = -0.5, size = 3, colour = "grey30",
                       label = paste("p =", sub("^0", "", hline_value))) +
-    # white ring under each point keeps overlapping points countable
-    ggplot2::geom_point(colour = "white", size = 2.8) +
+    # white ring under each point keeps overlapping points countable (print
+    # only: in the interactive figure it would stay behind when a cell is
+    # hidden through the legend)
+    list(if (!isTRUE(interactive)) {
+      ggplot2::geom_point(colour = "white", size = 2.8)
+    }) +
     ggplot2::geom_point(size = 2, alpha = 0.9) +
     ggplot2::scale_colour_manual(values = cell_colours, labels = cell_text,
                                  name = NULL) +
@@ -411,7 +492,9 @@ plot_voe_cells <- function(result, cell = NULL, cell_labels = NULL,
   }
 
   if (isTRUE(interactive)) {
-    return(plotly::ggplotly(plot))
+    built <- plotly::plotly_build(plotly::ggplotly(plot, tooltip = c("x", "y")))
+    # one legend entry per clinical question; a click hides or shows it
+    return(link_cells_in_legend(built, cell_text))
   }
   plot
 }

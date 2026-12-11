@@ -9,7 +9,8 @@ grid_cell_for_plot(result, cell = NULL)
 \arguments{
 \item{result}{An \code{mv_grid_result}.}
 
-\item{cell}{Estimand cell id, or \code{NULL} for all cells.}
+\item{cell}{Character vector of estimand cell ids, or \code{NULL} for
+all cells.}
 }
 \value{
 Data frame of converged inference specifications.
