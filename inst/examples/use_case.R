@@ -88,25 +88,18 @@ print(bias[, c("cell_id", "model_type", "ma_method_used", "b", "ci.lb", "ci.ub")
 comparator_labels <- c(wl = "Waitlist",
                        cau = "Care as usual",
                        all_controls = "Any control")
-dependency_labels <- c(
-  aggregate = "Aggregated per study (REML, Paule-Mandel)",
-  modeled = "Modelled (three-level, robust variance)")
 # reml and pm run on aggregated effects, three-level and rve model the
 # dependency, so the two forks are reported as one decision (see above)
 estimation <- list(estimation = c("ma_method", "dependency"))
-decision_labels <- c(estimation = "Estimator and dependency handling",
-                     plausibility = "Plausibility of effect sizes")
+decision_labels <- c(estimation = "Estimator and dependency handling")
+# wording for the decision panel of the specification curve
+curve_labels <- c(comparator_labels, comparator = "Comparator")
 
 # ---- Figures: package defaults, no restyling --------------------------------
 library(ggplot2)
 
 # Figure 1: specification curve per clinical question
-fig1 <- plot_grid_spec_curve(res,
-                             cell_labels = comparator_labels,
-                             color_labels = dependency_labels,
-                             color_title = "Dependent effect sizes") +
-  # two long legend entries fit the page width only below each other
-  guides(colour = guide_legend(nrow = 2))
+fig1 <- plot_grid_spec_curve(res, cell_labels = comparator_labels)
 ggsave(file.path(output_dir, "figure1.png"), fig1,
        width = 7.5, height = 4.3, dpi = 600)
 ggsave(file.path(output_dir, "figure1.pdf"), fig1, width = 7.5, height = 4.3)
@@ -121,15 +114,16 @@ ggsave(file.path(output_dir, "figure2.pdf"), fig2, width = 5, height = 3.6)
 # estimate can be traced to the options that produced it. First all
 # specifications together (the comparator rows say which clinical question
 # an estimate answers), then one principled multiverse on its own.
-fig3 <- plot_spec_curve(res, interactive = FALSE)
+fig3 <- plot_spec_curve(res, interactive = FALSE, labels = curve_labels)
 ggsave(file.path(output_dir, "figure3.png"), fig3,
-       width = 7.5, height = 6.5, dpi = 600)
-ggsave(file.path(output_dir, "figure3.pdf"), fig3, width = 7.5, height = 6.5)
-
-fig4 <- plot_spec_curve(res, cell = "comparator=cau", interactive = FALSE)
-ggsave(file.path(output_dir, "figure4.png"), fig4,
        width = 7.5, height = 6, dpi = 600)
-ggsave(file.path(output_dir, "figure4.pdf"), fig4, width = 7.5, height = 6)
+ggsave(file.path(output_dir, "figure3.pdf"), fig3, width = 7.5, height = 6)
+
+fig4 <- plot_spec_curve(res, cell = "comparator=cau", interactive = FALSE,
+                        labels = curve_labels)
+ggsave(file.path(output_dir, "figure4.png"), fig4,
+       width = 7.5, height = 5, dpi = 600)
+ggsave(file.path(output_dir, "figure4.pdf"), fig4, width = 7.5, height = 5)
 
 # Figures 5 and 6: vibration of effects (estimate against p-value), again
 # for all specifications and for one principled multiverse

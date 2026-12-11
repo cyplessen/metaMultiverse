@@ -254,9 +254,102 @@ The report leads with the justified specification count, labels all
 frequencies as descriptive, includes the worst-universe audit, the bias
 layer, the attrition table, and the warrant table.
 
-## Two-layer uncertainty visualization
+## Figures and tables for a manuscript
 
-```{r plots, fig.height = 4.5}
+Figures come out styled for print: no title (journals put it in the
+caption), colour-blind safe colours and a plain theme, `theme_multiverse()`.
+Keys the package defines are shown as words (`reml` as "REML",
+`ma_method` as "Estimator"). Your own keys (`wl`, `all_controls`) get their
+wording from labels that are written once and passed to every figure and
+table; their order is the order of the panels and of the table rows.
+
+```{r labels}
+comparator_labels <- c(wl = "Waitlist",
+                       cau = "Care as usual",
+                       all_controls = "Any control")
+```
+
+### One panel per clinical question
+
+`plot_grid_spec_curve()` draws the estimates of each estimand cell in its
+own panel, ordered by size:
+
+```{r grid-curve, fig.height = 4.3}
+plot_grid_spec_curve(res, cell_labels = comparator_labels)
+```
+
+`plot_two_layer()` keeps the two kinds of uncertainty apart within one
+cell: the line shows how the point estimates vary between specifications,
+the band shows the confidence limits around them.
+
+```{r two-layer, fig.height = 3.6, fig.width = 5}
 plot_two_layer(res, "comparator=cau")
-plot_grid_spec_curve(res)
+```
+
+### Specification curve with its decisions
+
+`plot_spec_curve()` adds a lower panel that shows which options produced
+each estimate. It has two views. Without `cell`, all specifications are
+drawn together; colour and the first rows of the lower panel say which
+clinical question an estimate answers. Nothing is pooled across questions:
+the plot shows the estimates side by side and draws no overall summary.
+
+```{r spec-curve-all, fig.height = 6}
+plot_spec_curve(res, interactive = FALSE,
+                labels = c(comparator_labels, comparator = "Comparator"))
+```
+
+With `cell`, one principled multiverse is drawn on its own, with the forks
+that vary within it:
+
+```{r spec-curve-cell, fig.height = 5}
+plot_spec_curve(res, cell = "comparator=cau", interactive = FALSE)
+```
+
+### Vibration of effects
+
+`plot_voe()` plots each estimate against its p-value, in the same two
+views. With all specifications together the points are coloured by clinical
+question, and no percentile lines are drawn, because they would summarise
+across questions:
+
+```{r voe-all, fig.height = 4, fig.width = 5}
+plot_voe(res, interactive = FALSE, cell_labels = comparator_labels)
+```
+
+For one cell the dotted vertical lines mark the 10th and 90th percentile of
+the estimates in that cell:
+
+```{r voe-cell, fig.height = 3.6, fig.width = 5}
+plot_voe(res, cell = "comparator=cau", interactive = FALSE)
+```
+
+Set `interactive = TRUE` (the default) for a version with hover text, for
+exploring the results on screen.
+
+### Tables
+
+`table_effects()` and `table_attribution()` format the summaries shown
+earlier as manuscript tables: rounded, labelled, and returned as text that
+goes straight into `knitr::kable()` or `write.csv()`.
+
+```{r table-effects}
+knitr::kable(table_effects(res, cell_labels = comparator_labels,
+                           cell_header = "Comparator"))
+```
+
+```{r table-attribution}
+knitr::kable(table_attribution(
+  res,
+  cell_labels = comparator_labels,
+  cell_header = "Comparator"
+))
+```
+
+A complete script, from simulated data to saved figures and tables, is
+installed with the package:
+
+```{r use-case, eval = FALSE}
+source(system.file("examples", "use_case.R", package = "metaMultiverse"),
+       echo = TRUE)
 ```

@@ -38,8 +38,8 @@ vector; cells without a label follow.}
 of each option of the \code{color_by} fork
 (\code{c(aggregate = "Aggregated per study")}).}
 
-\item{color_title}{Legend title. Default: the name of the \code{color_by}
-fork with underscores replaced by spaces.}
+\item{color_title}{Legend title. Default: the wording of the
+\code{color_by} fork.}
 
 \item{title}{Optional title. Default \code{NULL}: no title.}
 
@@ -58,9 +58,10 @@ The figure is styled for print (\code{\link{theme_multiverse}}): no title
 by default, because journals set the figure title in the caption;
 colour-blind safe colours; points and intervals that stay visible at
 column width; and readable labels instead of the keys used in the code.
-Keys without a label are shown with underscores replaced by spaces
-(\code{all_controls} becomes "All controls"); pass \code{cell_labels} and
-\code{color_labels} for full wording.
+Estimators, dependency strategies and the built-in forks have a wording
+(\code{reml} is shown as "REML"). Other keys are shown with underscores
+replaced by spaces (\code{all_controls} becomes "All controls"); pass
+\code{cell_labels} and \code{color_labels} for full wording.
 }
 \examples{
 \donttest{

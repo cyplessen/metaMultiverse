@@ -13,6 +13,7 @@ plot_spec_curve(
   factors = NULL,
   multiverse = NULL,
   cell = NULL,
+  labels = NULL,
   ...
 )
 }
@@ -20,8 +21,8 @@ plot_spec_curve(
 \item{x}{A \code{multiverse_result} object from
 \code{\link{run_multiverse_analysis}}, a \code{pre_post_multiverse} object
 from \code{\link{run_pre_post_multiverse}}, an \code{mv_grid_result}
-from \code{\link{run_multiverse_grid}} (see \code{cell}), or a data
-frame of results
+from \code{\link{run_multiverse_grid}} (see the section on the fork
+pipeline), or a data frame of results
 with columns \code{b}, \code{ci.lb}, \code{ci.ub}, \code{pval}, \code{k}
 and one column per factor (see \code{factors})}
 
@@ -51,12 +52,15 @@ they come from more than one multiverse.}
 
 \item{cell}{For an \code{mv_grid_result}: which specifications to draw.
 \code{NULL} (default) draws all specifications of the inference layer
-in one curve; the forks that define the clinical question are then the
-first rows of the lower panel, so every estimate stays marked with its
-estimand cell. A cell id (\code{"comparator=cau"}) draws that principled
-multiverse on its own, with the forks that vary within it. No summary
-across cells is drawn in either view. The figure uses print-ready axis
-titles and point sizes.}
+together. A cell id (\code{"comparator=cau"}) draws that principled
+multiverse on its own.}
+
+\item{labels}{For an \code{mv_grid_result}: optional named character
+vector with the wording of forks and options, for example
+\code{c(comparator = "Comparator", wl = "Waitlist")}. Common keys of the
+package (\code{reml}, \code{ma_method}, \code{aggregate}, ...) already
+have a wording; anything else is shown with underscores replaced by
+spaces.}
 
 \item{...}{Additional arguments (currently unused)}
 }
@@ -101,6 +105,27 @@ how factors. Any data frame with the required columns can be plotted by
 naming its factor columns in \code{factors}, e.g. results stacked from
 several calls.
 }
+\section{Results of the fork pipeline}{
+
+For an \code{mv_grid_result} the figure is drawn for print. Only the
+inference layer is shown. The upper panel shows each pooled effect with its
+95\% confidence interval, ordered by size. The lower panel has one block
+per fork and one row per option; a mark says which option a specification
+used.
+
+With \code{cell = NULL} all specifications are drawn together. Colour
+(with a legend) and the first block of the lower panel say which clinical
+question each estimate answers. Estimates of different questions are shown
+side by side, but no summary across them is drawn. With
+\code{cell = "<cell id>"} one principled multiverse is drawn, with the
+forks that vary within it.
+
+\code{ylim_lower} and \code{ylim_upper} apply as usual.
+\code{colorblind_friendly}, \code{factors} and \code{multiverse} belong
+to the classic pipeline and are ignored; the colours are always
+colour-blind safe.
+}
+
 \examples{
 \dontrun{
 # Basic usage

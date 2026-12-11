@@ -40,6 +40,13 @@ theme_multiverse <- function(base_size = 11) {
       axis.text = ggplot2::element_text(colour = "black"),
       legend.position = "bottom",
       legend.title = ggplot2::element_text(size = base_size - 1),
+      legend.text = ggplot2::element_text(size = base_size - 1),
+      # the legend belongs to the panel: keep it close instead of floating
+      # in the margin
+      legend.margin = ggplot2::margin(0, 0, 0, 0),
+      legend.box.spacing = ggplot2::unit(4, "pt"),
+      legend.key = ggplot2::element_blank(),
+      plot.subtitle = ggplot2::element_text(size = base_size - 1),
       plot.caption = ggplot2::element_text(hjust = 0, size = base_size - 2)
     )
 }
@@ -66,6 +73,8 @@ theme_multiverse <- function(base_size = 11) {
 fork_option_colours <- function(n) {
   # blue and vermillion first: the pair with the strongest contrast, so the
   # most common case (two options) is also the clearest
+  # The order after the first three keeps neighbouring colours apart under
+  # red-green colour blindness (checked with a colour-difference validator).
   okabe_ito <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7",
                  "#E69F00", "#56B4E9", "#F0E442", "#000000")
   if (n <= length(okabe_ito)) {
@@ -74,20 +83,81 @@ fork_option_colours <- function(n) {
   viridis::viridis(n)
 }
 
+#' Wording of the keys the package itself defines
+#'
+#' Estimators, dependency strategies and the built-in forks have keys that
+#' are written for the code (\code{reml}, \code{ma_method},
+#' \code{drop_high_rob}). Figures and tables show this wording instead, so
+#' the common case needs no labels from the analyst. Keys of the analyst's
+#' own forks (comparators, populations, ...) are not known here and are
+#' labelled through the label arguments of the plot and table functions.
+#'
+#' @return Named character vector: key = wording.
+#' @keywords internal
+default_display_labels <- function() {
+  c(
+    # forks
+    ma_method = "Estimator",
+    dependency = "Dependent effect sizes",
+    plausibility = "Implausible effect sizes",
+    model_type = "Model type",
+    # estimators
+    reml = "REML",
+    reml_z = "REML (z interval)",
+    reml_hk = "REML (Knapp-Hartung)",
+    pm = "Paule-Mandel",
+    pm_hk = "Paule-Mandel (Knapp-Hartung)",
+    dl = "DerSimonian-Laird",
+    dl_hk = "DerSimonian-Laird (Knapp-Hartung)",
+    `hk-sj` = "Hartung-Knapp-Sidik-Jonkman",
+    fe = "Fixed effect",
+    `three-level` = "Three-level model",
+    rve = "Robust variance estimation",
+    `pet-peese` = "PET-PEESE",
+    `pet-peese-corrected` = "PET-PEESE (corrected)",
+    `p-uniform` = "p-uniform*",
+    uwls = "UWLS",
+    waap = "WAAP",
+    bayesmeta = "Bayesian random effects",
+    # dependency strategies
+    aggregate = "Aggregated per study",
+    modeled = "Modelled",
+    select_max = "Largest effect per study",
+    select_min = "Smallest effect per study",
+    ignore = "Ignored",
+    # options of plausibility_fork()
+    keep_all = "Keep all",
+    drop_underpowered = "Drop underpowered",
+    drop_high_rob = "Drop high risk of bias",
+    drop_two_plus_flagged = "Drop if two or more flags",
+    drop_any_flagged = "Drop if any flag",
+    # model type
+    random_effects = "Random effects",
+    fixed_effect = "Fixed effect"
+  )
+}
+
 #' Readable text for a key used in the code
 #'
 #' Turns \code{"all_controls"} into \code{"All controls"}: underscores become
-#' spaces and the first letter is capitalised. Keys are written for the
-#' code; a figure or table needs words.
+#' spaces and the first letter is capitalised. Keys of up to three letters
+#' are abbreviations (\code{"cau"}, \code{"wl"}) and are written in capitals,
+#' because "Cau" reads like a word that does not exist. Keys are written for
+#' the code; a figure or table needs words.
 #'
 #' @param x Character vector of keys.
 #' @return Character vector of the same length.
 #' @examples
-#' metaMultiverse:::humanize_key(c("all_controls", "ma_method"))
+#' metaMultiverse:::humanize_key(c("all_controls", "ma_method", "cau"))
 #' @keywords internal
 humanize_key <- function(x) {
-  x <- gsub("_", " ", x)
-  paste0(toupper(substr(x, 1, 1)), substr(x, 2, nchar(x)))
+  x <- as.character(x)
+  is_abbreviation <- !is.na(x) & nchar(x) <= 3 & !grepl("[_ ]", x)
+  words <- gsub("_", " ", x)
+  out <- paste0(toupper(substr(words, 1, 1)), substr(words, 2, nchar(words)))
+  out[is_abbreviation] <- toupper(x[is_abbreviation])
+  out[is.na(x)] <- NA_character_
+  out
 }
 
 #' Display labels for estimand cells
@@ -129,16 +199,26 @@ cell_option_keys <- function(cell_id) {
   sub("^[^=]*=", "", parts)
 }
 
-#' Display labels for fork options
+#' Display labels for forks and fork options
 #'
-#' @param option_keys Character vector of option keys.
+#' The wording is looked up in three places, in this order: the labels given
+#' by the analyst, the wording the package has for its own keys
+#' (\code{default_display_labels()}), and \code{humanize_key()}.
+#'
+#' @param option_keys Character vector of fork names or option keys.
 #' @param option_labels \code{NULL} or a named character vector
-#'   (option key = label). Options without a label are made readable with
-#'   \code{humanize_key()}.
+#'   (key = label).
 #' @return Character vector of labels, one per key.
+#' @examples
+#' metaMultiverse:::label_options(c("reml", "wl", "all_controls"),
+#'                                c(wl = "Waitlist"))
 #' @keywords internal
 label_options <- function(option_keys, option_labels = NULL) {
+  option_keys <- as.character(option_keys)
   out <- humanize_key(option_keys)
+  package_labels <- default_display_labels()
+  has_default <- option_keys %in% names(package_labels)
+  out[has_default] <- unname(package_labels[option_keys[has_default]])
   has_label <- option_keys %in% names(option_labels)
   out[has_label] <- unname(option_labels[option_keys[has_label]])
   out

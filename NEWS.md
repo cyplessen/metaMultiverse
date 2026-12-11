@@ -8,27 +8,47 @@ changes; estimates, the classic `wf_` pipeline and its plots do not.
 
 * `plot_grid_spec_curve()` and `plot_two_layer()` use the new print theme
   `theme_multiverse()`: black axis text, light horizontal gridlines, bold
-  facet labels, legend below the panel.
+  facet labels, a legend that sits close below the panel.
 * No title by default, because journals set the figure title in the caption.
   Both functions gain `title =` to add one.
-* `plot_grid_spec_curve()`: larger points and clearly visible confidence
-  intervals (point size shrinks when a panel holds more than 50
-  specifications); colour-blind safe Okabe-Ito colours instead of the ggplot2
-  default hues; whole-number breaks on the specification axis; axis titles
-  that name the quantity ("Pooled effect (Hedges' g) with 95% CI").
-* Facet and legend labels are words, not code keys: `all_controls` is shown
-  as "All controls". New arguments `cell_labels`, `color_labels` and
-  `color_title` set the full wording, and the order of `cell_labels` sets the
-  order of the panels.
+* `plot_grid_spec_curve()`: larger points with a white ring and confidence
+  intervals at full strength (point size shrinks when a panel holds more
+  than 50 specifications); colour-blind safe Okabe-Ito colours instead of the
+  ggplot2 default hues; whole-number breaks on the specification axis; a
+  short axis title that names the quantity ("Hedges' g (95% CI)").
+* Labels are words, not code keys. Keys the package defines have a built-in
+  wording (`reml` is shown as "REML", `ma_method` as "Estimator",
+  `aggregate` as "Aggregated per study"). Other keys are shown with
+  underscores replaced by spaces, and keys of up to three letters in
+  capitals. New arguments `cell_labels`, `color_labels` and `color_title` set
+  the full wording, and the order of `cell_labels` sets the order of the
+  panels.
 * `plot_two_layer()`: the explanation of line and band was a subtitle that was
-  cut off at ordinary figure widths. It is now a two-line key inside the
-  panel (`show_key = FALSE` removes it), and the y axis is in percent.
+  cut off at ordinary figure widths. Line and band are now named in a legend
+  (`show_key = FALSE` removes it), and the y axis is in percent.
 * Both functions gain `effect_label =` for effect sizes other than Hedges' g.
 * What does not change: the data behind the plots, the axis limits
   (`ci_coverage`), and every existing argument.
 
 ## New Features
 
+* `plot_spec_curve()` and `plot_voe()` accept the result of
+  `run_multiverse_grid()`, in two views chosen with the new argument `cell`.
+  `cell = NULL` (default) draws all specifications of the inference layer
+  together; `cell = "<cell id>"` draws one principled multiverse on its own.
+  Figures for these results are drawn for print. Nothing changes for results
+  of the classic pipeline.
+    * `plot_spec_curve()`: colour says which clinical question an estimate
+      answers, with a legend. The lower panel has one block per fork, named
+      once, with one row per option in the order the options were declared.
+      The new argument `labels` sets the wording of forks and options.
+    * `plot_voe()`: points are coloured by estimand cell (`cell_labels` sets
+      the legend text). With all cells together no percentile lines are
+      drawn, so estimates of different clinical questions are shown side by
+      side but never summarised together. For one cell the percentile lines
+      are drawn and named. P-values below 1e-10 are drawn at 1e-10 and the
+      axis says so; specifications without a p-value are left out with a
+      warning.
 * A complete use case ships with the package:
   `system.file("examples", "use_case.R", package = "metaMultiverse")`. It
   runs a small multiverse on simulated data from the fork configuration to
@@ -40,19 +60,8 @@ changes; estimates, the classic `wf_` pipeline and its plots do not.
 * `table_attribution()` does the same for `attribute_variance()`: one row per
   estimand cell and decision with the spread in effect-size units and the
   Shapley share in percent.
-* `plot_spec_curve()` and `plot_voe()` accept the result of
-  `run_multiverse_grid()`, in two views chosen with the new argument `cell`.
-  `cell = NULL` (default) draws all specifications of the inference layer
-  together: the specification curve marks each estimate with its estimand
-  cell in the first rows of the lower panel, and the vibration-of-effects
-  plot colours the points by estimand cell. No summary across cells is drawn
-  (no percentile lines), so estimates of different clinical questions are
-  shown side by side but never pooled. `cell = "<cell id>"` draws one
-  principled multiverse on its own, with the forks that vary within it. For
-  these results both plots use print-ready axis titles, and `plot_voe()` has
-  no title, sparser axis breaks, a `cell_labels` argument, and leaves out
-  specifications without a p-value with a warning. Nothing changes for
-  results of the classic pipeline.
+* The vignette "Plain-language decision rulings" gains a section "Figures
+  and tables for a manuscript" that shows all of the above on simulated data.
 * `theme_multiverse()` is exported so that other figures of a paper can share
   the look.
 * Results of `run_multiverse_grid()` gain the column `k_studies` (number of

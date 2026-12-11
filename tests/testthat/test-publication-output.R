@@ -36,7 +36,7 @@ inference_pub <- res_pub$results[res_pub$results$layer == "inference", ]
 test_that("cell ids become readable labels, with or without user labels", {
   # no labels: keys lose the fork prefix and the underscores
   expect_equal(label_cells(c("comparator=wl", "comparator=all_controls")),
-               c("Wl", "All controls"))
+               c("WL", "All controls"))
   # labels by option key, also when a cell combines two forks
   expect_equal(
     label_cells("comparator=wl|format=grp",
@@ -93,8 +93,13 @@ test_that("grid specification curve has publication defaults", {
   expect_match(p$labels$y, "Hedges' g")
   # colour-blind safe colours with readable legend text
   built <- ggplot2::ggplot_build(p)
-  point_colours <- unique(built$data[[3]]$colour)
-  expect_setequal(point_colours, c("#0072B2", "#D55E00"))
+  interval_colours <- unique(built$data[[2]]$colour)
+  expect_setequal(interval_colours, c("#0072B2", "#D55E00"))
+  # package keys are shown as words without any labels from the analyst
+  colour_scale <- p$scales$get_scales("colour")
+  expect_equal(colour_scale$name, "Estimator")
+  expect_equal(unname(colour_scale$labels[c("pm", "reml")]),
+               c("Paule-Mandel", "REML"))
   # the data keep the original cell ids; only the display changes
   expect_setequal(as.character(unique(p$data$cell_id)),
                   unique(inference_pub$cell_id))
@@ -126,21 +131,38 @@ test_that("grid specification curve takes labels, panel order and a title", {
                "named character vector")
 })
 
-test_that("two-layer plot has no title or subtitle and keeps its key in the panel", {
+test_that("two-layer plot has no title or subtitle and names line and band", {
   p <- plot_two_layer(res_pub, "comparator=cau")
   expect_s3_class(p, "ggplot")
   expect_null(p$labels$title)
   expect_null(p$labels$subtitle)
-  layer_geoms <- vapply(p$layers, function(l) class(l$geom)[1], character(1))
-  expect_true("GeomText" %in% layer_geoms)
+  # line and band are named in a legend, not in text that can be cut off
+  expect_equal(names(p$scales$get_scales("colour")$palette(1)),
+               "Point estimates")
+  expect_equal(names(p$scales$get_scales("fill")$palette(1)),
+               "95% confidence limits")
   expect_no_warning(ggplot2::ggplotGrob(p))
 
   p_plain <- plot_two_layer(res_pub, "comparator=cau", title = "Care as usual",
                             show_key = FALSE)
-  plain_geoms <- vapply(p_plain$layers, function(l) class(l$geom)[1],
-                        character(1))
-  expect_false("GeomText" %in% plain_geoms)
+  expect_equal(p_plain$theme$legend.position, "none")
   expect_equal(p_plain$labels$title, "Care as usual")
+})
+
+test_that("package keys have a wording; user labels win; unknown keys are humanized", {
+  expect_equal(label_options(c("reml", "ma_method", "drop_high_rob")),
+               c("REML", "Estimator", "Drop high risk of bias"))
+  expect_equal(label_options(c("reml", "wl"), c(reml = "Restricted ML")),
+               c("Restricted ML", "WL"))
+  # short keys are abbreviations, longer ones become words
+  expect_equal(humanize_key(c("cau", "all_controls", NA)),
+               c("CAU", "All controls", NA))
+  # every estimator the package registers on load has a wording (other
+  # tests register their own estimators, so the keys are listed here)
+  built_in <- c("bayesmeta", "uwls", "pet-peese", "waap",
+                "pet-peese-corrected", "p-uniform", "pm", "fe",
+                "three-level", "hk-sj", "rve", "reml")
+  expect_true(all(built_in %in% names(default_display_labels())))
 })
 
 # --- tables -------------------------------------------------------------------
@@ -162,7 +184,7 @@ test_that("table_effects() reproduces hand-computed cells", {
   expect_equal(nrow(tab), length(unique(inference_pub$cell_id)))
 
   cau <- inference_pub[inference_pub$cell_id == "comparator=cau", ]
-  row <- tab[tab[["Estimand cell"]] == "Cau", ]
+  row <- tab[tab[["Estimand cell"]] == "CAU", ]
   expect_equal(row$Specifications, as.character(nrow(cau)))
   expect_equal(row[["Median g"]], sprintf("%.2f", median(cau$b)))
   expect_equal(row$Range,
@@ -215,8 +237,8 @@ test_that("table_attribution() matches attribute_variance() cell by cell", {
 
   direct <- suppressWarnings(attribute_variance(res_pub,
                                                 cell = "comparator=cau"))
-  rows <- tab[tab[["Estimand cell"]] == "Cau", ]
-  expect_equal(rows$Decision, humanize_key(direct$fork))
+  rows <- tab[tab[["Estimand cell"]] == "CAU", ]
+  expect_equal(rows$Decision, label_options(direct$fork))
   expect_equal(rows$Options, as.character(direct$n_options))
   expect_equal(rows[["SD alone (g)"]], sprintf("%.2f", direct$sd_first))
   expect_equal(rows[["Share of variance (%)"]],
@@ -271,36 +293,79 @@ test_that("the installed use case runs and writes its figures and tables", {
   unlink(written)
 })
 
-# --- classic plots on grid results --------------------------------------------
+# --- specification curve and vibration plot on grid results -------------------
 
-test_that("classic plots check the `cell` argument", {
+test_that("plot_spec_curve() and plot_voe() check `cell` and labels", {
   expect_error(plot_spec_curve(res_pub, cell = "comparator=none",
                                interactive = FALSE),
                "No converged inference specs")
   expect_error(plot_voe(res_pub, cell = c("comparator=cau", "comparator=wl"),
                         interactive = FALSE),
                "exactly one estimand cell")
-  # `cell` has no meaning for a plain data frame of results
+  expect_error(plot_spec_curve(res_pub, interactive = FALSE,
+                               labels = "Waitlist"),
+               "named character vector")
+  # these arguments have no meaning for results of the classic pipeline
   expect_error(plot_voe(inference_pub, cell = "comparator=cau",
                         interactive = FALSE),
                "run_multiverse_grid")
+  expect_error(plot_spec_curve(inference_pub, labels = c(wl = "Waitlist"),
+                               interactive = FALSE),
+               "run_multiverse_grid")
 })
 
-test_that("all cells together: every inference specification, marked by its cell", {
-  input <- resolve_plot_input(res_pub)
-  expect_equal(nrow(input$data), nrow(inference_pub))
-  expect_true(all(input$data$layer == "inference"))
-  # the fork that defines the clinical question leads the decision panel
-  expect_equal(input$factors[1], "comparator")
+test_that("decision panel: question forks first, options in declared order", {
+  all_cells <- grid_cell_for_plot(res_pub)
+  expect_equal(nrow(all_cells), nrow(inference_pub))
+  expect_true(all(all_cells$layer == "inference"))
+  forks_all <- forks_for_decision_panel(res_pub, all_cells)
+  expect_equal(forks_all[1], "comparator")
+  expect_true(all(c("rob_exclusion", "ma_method") %in% forks_all))
 
-  curve <- plot_spec_curve(res_pub, interactive = FALSE)
-  expect_s3_class(curve, "ggplot")
+  # within one cell the fork that defines the cell is constant and drops out
+  one_cell <- grid_cell_for_plot(res_pub, "comparator=cau")
+  expect_false("comparator" %in% forks_for_decision_panel(res_pub, one_cell))
 
+  # declared order (wl, cau, all_controls), not alphabetical
+  expect_equal(
+    declared_option_order(res_pub, "comparator", all_cells$comparator),
+    c("wl", "cau", "all_controls")
+  )
+  # an option that was declared but lost every specification is not listed
+  expect_equal(
+    declared_option_order(res_pub, "comparator", c("cau", "wl", NA)),
+    c("wl", "cau")
+  )
+})
+
+test_that("plot_spec_curve() draws all cells together and one cell alone", {
+  curve_all <- plot_spec_curve(
+    res_pub, interactive = FALSE,
+    labels = c(wl = "Waitlist", comparator = "Comparator")
+  )
+  expect_s3_class(curve_all, "ggplot")
+  curve_one <- plot_spec_curve(res_pub, cell = "comparator=cau",
+                               interactive = FALSE)
+  expect_s3_class(curve_one, "ggplot")
+  # a result in which only one cell survived needs no `cell`
+  survivor <- res_pub
+  survivor$results <- survivor$results[
+    survivor$results$cell_id == "comparator=cau", ]
+  expect_s3_class(plot_spec_curve(survivor, interactive = FALSE), "ggplot")
+  # the classic axis limits still apply
+  expect_equal(decision_curve_limits(inference_pub, ylim_lower = -1,
+                                     ylim_upper = 2), c(-1, 2))
+  automatic <- decision_curve_limits(inference_pub)
+  expect_lt(automatic[1], min(inference_pub$ci.lb))
+  expect_gt(automatic[2], max(inference_pub$ci.ub))
+})
+
+test_that("plot_voe() on all cells: coloured by cell, no pooled percentiles", {
   cloud <- plot_voe(res_pub, interactive = FALSE,
                     cell_labels = c(wl = "Waitlist", cau = "Care as usual"))
   expect_equal(nrow(cloud$data),
                sum(inference_pub$k_studies >= 5 & !is.na(inference_pub$pval)))
-  # coloured by cell, in the order of the labels, with readable legend text
+  expect_null(cloud$labels$title)
   colour_scale <- cloud$scales$get_scales("colour")
   expect_equal(levels(cloud$data$cell_id),
                c("comparator=wl", "comparator=cau", "comparator=all_controls"))
@@ -312,34 +377,18 @@ test_that("all cells together: every inference specification, marked by its cell
   expect_no_error(ggplot2::ggplotGrob(cloud))
 })
 
-test_that("grid results are reduced to one cell and its varying forks", {
-  input <- resolve_plot_input(res_pub, cell = "comparator=cau")
-  cau <- inference_pub[inference_pub$cell_id == "comparator=cau", ]
-  expect_true(input$is_grid)
-  expect_equal(nrow(input$data), nrow(cau))
-  expect_true(all(input$data$layer == "inference"))
-  # the fork that defines the cell is constant, so it is not a factor here
-  expect_false("comparator" %in% input$factors)
-  expect_true(all(c("rob_exclusion", "ma_method") %in% input$factors))
-  expect_equal(input$labels$rob_exclusion, "Rob exclusion")
-})
-
-test_that("plot_spec_curve() and plot_voe() draw one cell of a grid result", {
-  curve <- plot_spec_curve(res_pub, cell = "comparator=cau",
-                           interactive = FALSE)
-  expect_s3_class(curve, "ggplot")
-
+test_that("plot_voe() on one cell: its own percentiles, p floor, missing p", {
   cloud <- plot_voe(res_pub, cell = "comparator=cau", interactive = FALSE)
-  expect_s3_class(cloud, "ggplot")
-  expect_null(cloud$labels$title)
-  expect_match(cloud$labels$x, "Hedges' g")
   cau <- inference_pub[inference_pub$cell_id == "comparator=cau" &
                          inference_pub$k_studies >= 5, ]
   expect_equal(nrow(cloud$data), nrow(cau))
-  # one clinical question: its own percentile lines are drawn
   layer_geoms <- vapply(cloud$layers, function(l) class(l$geom)[1],
                         character(1))
   expect_true("GeomVline" %in% layer_geoms)
+  # tiny p-values are drawn at the floor, the stored p-value is untouched
+  expect_true(all(cloud$data$p_drawn >= 1e-10))
+  expect_equal(cloud$data$pval, cau$pval)
+  expect_no_error(ggplot2::ggplotGrob(cloud))
 
   # a specification without a p-value is left out, and said so
   no_p <- res_pub
@@ -351,6 +400,19 @@ test_that("plot_spec_curve() and plot_voe() draw one cell of a grid result", {
     "1 of .* specifications have no `pval`"
   )
   expect_equal(nrow(cloud_no_p$data), nrow(cau) - 1)
+
+  # a cutoff above every study count leaves nothing to draw
+  expect_error(plot_voe(res_pub, cutoff = 1000, interactive = FALSE),
+               "at least 1000 studies")
+})
+
+test_that("p-value axis: powers of ten, floor marked, plain text for plotly", {
+  short <- voe_p_axis(-4, floor_exponent = -10, any_floored = FALSE)
+  expect_equal(short$breaks, 10^(0:-4))
+  long <- voe_p_axis(-10, floor_exponent = -10, any_floored = TRUE,
+                     plain_text = TRUE)
+  expect_equal(long$breaks, 10^seq(0, -10, by = -2))
+  expect_equal(long$labels[c(1, 2, 6)], c("1", "0.01", "<= 1e-10"))
 })
 
 test_that("classic results are drawn as before", {
@@ -364,7 +426,6 @@ test_that("classic results are drawn as before", {
   cloud <- plot_voe(classic, interactive = FALSE)
   expect_equal(cloud$labels$x, "Effect Size")
   expect_match(as.character(cloud$labels$title), "3 meta-analyses")
-  expect_false(resolve_plot_input(classic)$is_grid)
 })
 
 test_that("plot_spec_curve() draws results where quantiles of k coincide", {

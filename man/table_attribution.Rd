@@ -32,8 +32,9 @@ order of this vector; cells without a label follow.}
 
 \item{fork_labels}{Optional named character vector with the label of each
 decision (\code{c(ma_method = "Estimator")}), including names created
-by \code{combine}. Decisions without a label are shown with underscores
-replaced by spaces.}
+by \code{combine}. Forks the package defines have a wording
+(\code{ma_method} is shown as "Estimator"); other decisions without a
+label are shown with underscores replaced by spaces.}
 
 \item{digits}{Decimal places for the spread. Default 2. Shares are whole
 percentages.}

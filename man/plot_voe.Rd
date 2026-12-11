@@ -28,8 +28,8 @@ plot_voe(
 \item{x}{A \code{multiverse_result} object from
 \code{\link{run_multiverse_analysis}}, a \code{pre_post_multiverse} object
 from \code{\link{run_pre_post_multiverse}}, an \code{mv_grid_result}
-from \code{\link{run_multiverse_grid}} (see \code{cell}), or a data
-frame of results with columns \code{x_var}, \code{y_var} and \code{k} (plus \code{set}
+from \code{\link{run_multiverse_grid}} (see the section on the fork
+pipeline), or a data frame of results with columns \code{x_var}, \code{y_var} and \code{k} (plus \code{set}
 and \code{multiverse_id} where available)}
 
 \item{x_var}{Column name for x-axis values. Default: "b" (effect size)}
@@ -68,16 +68,12 @@ no factor levels in the tooltip. For a \code{pre_post_multiverse} object,
 
 \item{cell}{For an \code{mv_grid_result}: which specifications to draw.
 \code{NULL} (default) draws all specifications of the inference layer
-in one cloud, coloured by estimand cell; no percentile lines are drawn,
-because they would summarise estimates across different clinical
-questions. A cell id (\code{"comparator=cau"}) draws that principled
-multiverse on its own, coloured by density and with its percentile
-lines. For grid results the figure has no title and print-ready axes,
-and specifications without a p-value are left out with a warning.}
+together, coloured by estimand cell. A cell id
+(\code{"comparator=cau"}) draws that principled multiverse on its own.}
 
-\item{cell_labels}{Optional named character vector with the legend label
-of each estimand cell, as in \code{\link{plot_grid_spec_curve}}. Used
-when all cells of an \code{mv_grid_result} are drawn together.}
+\item{cell_labels}{For an \code{mv_grid_result}: optional named character
+vector with the legend label of each estimand cell, as in
+\code{\link{plot_grid_spec_curve}}.}
 }
 \value{
 A plotly object if interactive = TRUE, otherwise a ggplot2 object
@@ -97,6 +93,23 @@ The plot displays:
   \item Automatic faceting when multiple multiverses exist (from N-type factors)
 }
 }
+\section{Results of the fork pipeline}{
+
+For an \code{mv_grid_result} the figure is drawn for print: no title,
+named axes, colour-blind safe colours. Only the inference layer is shown,
+and specifications without a p-value are left out with a warning.
+
+With \code{cell = NULL} the points are coloured by estimand cell. No
+percentile lines are drawn, because they would summarise estimates across
+different clinical questions. With \code{cell = "<cell id>"} the dotted
+vertical lines mark the percentiles given in \code{vertical_lines} within
+that cell.
+
+\code{cutoff}, \code{x_limits}, \code{vertical_lines}, \code{hline_value}
+and \code{interactive} apply as usual; the remaining arguments belong to
+the classic pipeline and are ignored.
+}
+
 \examples{
 \dontrun{
 # Basic usage

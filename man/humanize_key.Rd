@@ -14,10 +14,12 @@ Character vector of the same length.
 }
 \description{
 Turns \code{"all_controls"} into \code{"All controls"}: underscores become
-spaces and the first letter is capitalised. Keys are written for the
-code; a figure or table needs words.
+spaces and the first letter is capitalised. Keys of up to three letters
+are abbreviations (\code{"cau"}, \code{"wl"}) and are written in capitals,
+because "Cau" reads like a word that does not exist. Keys are written for
+the code; a figure or table needs words.
 }
 \examples{
-metaMultiverse:::humanize_key(c("all_controls", "ma_method"))
+metaMultiverse:::humanize_key(c("all_controls", "ma_method", "cau"))
 }
 \keyword{internal}

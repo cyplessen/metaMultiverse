@@ -23,10 +23,9 @@ estimand cells).}
 \item{effect_label}{Name of the effect size on the x axis. Default
 \code{"Hedges' g"}.}
 
-\item{show_key}{Logical. Write what the line and the band mean into the
-top left corner of the panel (default \code{TRUE}). The corner is empty
-because the curve runs from bottom left to top right. Set to
-\code{FALSE} when the caption explains them.}
+\item{show_key}{Logical. Name the line and the band in a legend below the
+panel (default \code{TRUE}). Set to \code{FALSE} when the caption
+explains them.}
 }
 \value{
 A ggplot object.
@@ -41,8 +40,7 @@ specifications, not probabilities of correctness.
 }
 \details{
 The figure is styled for print (\code{\link{theme_multiverse}}): no title
-by default, because journals set the figure title in the caption, and a
-short key inside the panel instead of a legend.
+by default, because journals set the figure title in the caption.
 }
 \examples{
 \donttest{

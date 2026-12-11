@@ -7,8 +7,8 @@
 #' @param x A \code{multiverse_result} object from
 #'   \code{\link{run_multiverse_analysis}}, a \code{pre_post_multiverse} object
 #'   from \code{\link{run_pre_post_multiverse}}, an \code{mv_grid_result}
-#'   from \code{\link{run_multiverse_grid}} (see \code{cell}), or a data
-#'   frame of results with columns \code{x_var}, \code{y_var} and \code{k} (plus \code{set}
+#'   from \code{\link{run_multiverse_grid}} (see the section on the fork
+#'   pipeline), or a data frame of results with columns \code{x_var}, \code{y_var} and \code{k} (plus \code{set}
 #'   and \code{multiverse_id} where available)
 #' @param x_var Column name for x-axis values. Default: "b" (effect size)
 #' @param y_var Column name for y-axis values. Default: "pval" (p-value)
@@ -33,15 +33,26 @@
 #'   \code{factors = x$factors} shows the metric of each point.
 #' @param cell For an \code{mv_grid_result}: which specifications to draw.
 #'   \code{NULL} (default) draws all specifications of the inference layer
-#'   in one cloud, coloured by estimand cell; no percentile lines are drawn,
-#'   because they would summarise estimates across different clinical
-#'   questions. A cell id (\code{"comparator=cau"}) draws that principled
-#'   multiverse on its own, coloured by density and with its percentile
-#'   lines. For grid results the figure has no title and print-ready axes,
-#'   and specifications without a p-value are left out with a warning.
-#' @param cell_labels Optional named character vector with the legend label
-#'   of each estimand cell, as in \code{\link{plot_grid_spec_curve}}. Used
-#'   when all cells of an \code{mv_grid_result} are drawn together.
+#'   together, coloured by estimand cell. A cell id
+#'   (\code{"comparator=cau"}) draws that principled multiverse on its own.
+#' @param cell_labels For an \code{mv_grid_result}: optional named character
+#'   vector with the legend label of each estimand cell, as in
+#'   \code{\link{plot_grid_spec_curve}}.
+#'
+#' @section Results of the fork pipeline:
+#' For an \code{mv_grid_result} the figure is drawn for print: no title,
+#' named axes, colour-blind safe colours. Only the inference layer is shown,
+#' and specifications without a p-value are left out with a warning.
+#'
+#' With \code{cell = NULL} the points are coloured by estimand cell. No
+#' percentile lines are drawn, because they would summarise estimates across
+#' different clinical questions. With \code{cell = "<cell id>"} the dotted
+#' vertical lines mark the percentiles given in \code{vertical_lines} within
+#' that cell.
+#'
+#' \code{cutoff}, \code{x_limits}, \code{vertical_lines}, \code{hline_value}
+#' and \code{interactive} apply as usual; the remaining arguments belong to
+#' the classic pipeline and are ignored.
 #'
 #' @return A plotly object if interactive = TRUE, otherwise a ggplot2 object
 #'
@@ -102,28 +113,24 @@ plot_voe <- function(
     cell_labels = NULL
 ) {
 
+  # Results of the fork pipeline get their own drawing code, so their figure
+  # can be designed for print without changing the classic plot.
+  if (inherits(x, "mv_grid_result")) {
+    return(plot_voe_cells(x, cell = cell, cell_labels = cell_labels,
+                          cutoff = cutoff, x_limits = x_limits,
+                          vertical_lines = vertical_lines,
+                          hline_value = hline_value,
+                          interactive = interactive))
+  }
+  if (!is.null(cell) || !is.null(cell_labels)) {
+    stop("`cell` and `cell_labels` are for results of run_multiverse_grid() only.",
+         call. = FALSE)
+  }
+
   input <- resolve_plot_input(x, factors,
                               required = c(x_var, y_var, "k"),
-                              use_default = FALSE, require_factors = FALSE,
-                              cell = cell)
+                              use_default = FALSE, require_factors = FALSE)
   data <- input$data
-  # The classic axis breaks are made for thousands of specifications spread
-  # over a wide range. A single estimand cell is a narrow cloud, where they
-  # overlap, so grid results get sparser breaks unless the caller set them.
-  if (input$is_grid && missing(y_breaks)) {
-    y_breaks <- c(1e-10, 1e-8, 1e-6, 1e-4, 0.01, 0.05, 1)
-  }
-  sparse_x_breaks <- input$is_grid && is.null(x_breaks)
-
-  # Estimators without a p-value (for example some bias-corrected ones) give
-  # NA; such a specification has no place on a p-value axis. Said aloud for
-  # grid results, where every lost specification is accounted for.
-  if (input$is_grid && anyNA(data[[y_var]])) {
-    n_missing <- sum(is.na(data[[y_var]]))
-    warning(n_missing, " of ", nrow(data), " specifications have no `",
-            y_var, "` and are not drawn.", call. = FALSE)
-    data <- data[!is.na(data[[y_var]]), , drop = FALSE]
-  }
 
   # The cutoff is documented as a number of studies, so it is applied to the
   # study count where the results have one (see .plot_study_count_column).
@@ -143,33 +150,6 @@ plot_voe <- function(
 
   # Compute density-based colors using the helper function
   data <- compute_density_colors(data, x_var, y_var, colorblind_friendly)
-
-  # All cells of a grid result in one cloud: the colour then says which
-  # clinical question a specification answers, which matters more than the
-  # density of the cloud.
-  several_cells <- input$is_grid && length(unique(data$cell_id)) > 1
-  if (several_cells) {
-    cell_order <- order_cells(data$cell_id, cell_labels)
-    data$cell_id <- factor(data$cell_id, levels = cell_order)
-    cell_colours <- stats::setNames(fork_option_colours(length(cell_order)),
-                                    cell_order)
-    cell_text <- stats::setNames(label_cells(cell_order, cell_labels),
-                                 cell_order)
-    point_layers <- list(
-      ggplot2::geom_point(ggplot2::aes(colour = .data$cell_id),
-                          size = 1.8, alpha = 0.8),
-      ggplot2::scale_colour_manual(values = cell_colours, labels = cell_text,
-                                   name = NULL)
-    )
-  } else {
-    point_layers <- list(
-      ggplot2::geom_point(ggplot2::aes(colour = density),
-                          size = 1.5,
-                          alpha = 0.7,
-                          show.legend = FALSE),
-      ggplot2::scale_color_identity()
-    )
-  }
 
   # Add tooltips only if interactive
   if (interactive) {
@@ -192,10 +172,6 @@ plot_voe <- function(
                   max(data[[x_var]], na.rm = TRUE) + 0.1)
   }
 
-  if (sparse_x_breaks) {
-    x_breaks <- pretty(x_limits, n = 5)
-  }
-
   # Create base ggplot - only include text aesthetic if interactive
   if (interactive) {
     p <- ggplot2::ggplot(data, ggplot2::aes(x = .data[[x_var]], y = .data[[y_var]], text = tooltip))
@@ -204,23 +180,16 @@ plot_voe <- function(
   }
 
   p <- p +
-    point_layers +
+    ggplot2::geom_point(ggplot2::aes(colour = density),
+                        size = 1.5,
+                        alpha = 0.7,
+                        show.legend = FALSE) +
+    ggplot2::scale_color_identity() +
     ggplot2::geom_hline(yintercept = hline_value, linetype = 2, color = "black", alpha = 0.5) +
     ggplot2::scale_y_continuous(
       trans = "log10",
       breaks = y_breaks,
-      labels = if (input$is_grid) {
-        # ".05" reads faster than "5e-02"; tiny values keep the exponent
-        function(p_values) {
-          vapply(p_values, function(p_value) {
-            if (is.na(p_value)) return(NA_character_)
-            if (p_value >= 0.01) return(sub("^0", "", as.character(p_value)))
-            format(p_value, scientific = TRUE)
-          }, character(1))
-        }
-      } else {
-        scales::label_scientific()
-      },
+      labels = scales::label_scientific(),
       limits = y_limits
     ) +
     ggplot2::scale_x_continuous(
@@ -246,23 +215,6 @@ plot_voe <- function(
     ) +
     ggplot2::guides(colour = "none", fill = "none", text = "none")  # Remove all guides
 
-  # Results of the fork pipeline are a new kind of input, so their figure can
-  # be print-ready (no title, named quantities, shared theme) without
-  # changing what the classic pipeline has always drawn.
-  if (input$is_grid) {
-    p <- p +
-      ggplot2::labs(x = "Pooled effect (Hedges' g)", y = "p value",
-                    title = NULL) +
-      theme_multiverse() +
-      ggplot2::theme(legend.position = "none")
-  }
-  if (several_cells) {
-    # the legend is the only thing that tells the clinical questions apart
-    p <- p +
-      ggplot2::guides(colour = ggplot2::guide_legend()) +
-      ggplot2::theme(legend.position = "bottom")
-  }
-
   # Add faceting if multiple multiverses exist
   if (has_multiple_multiverses) {
     # Compute quantiles per multiverse for vertical lines
@@ -286,10 +238,8 @@ plot_voe <- function(
                           labeller = ggplot2::labeller(
                             multiverse_id = function(x) paste("Multiverse:", x)
                           ))
-  } else if (!several_cells) {
-    # Single multiverse - add global quantiles. Not for several estimand
-    # cells: percentiles over all of them would be a pooled summary across
-    # clinical questions (two-layer rule).
+  } else {
+    # Single multiverse - add global quantiles
     x_quantiles <- stats::quantile(data[[x_var]], vertical_lines, na.rm = TRUE)
     p <- p +
       ggplot2::geom_vline(xintercept = x_quantiles, color = "red", linetype = 2, alpha = 0.5)

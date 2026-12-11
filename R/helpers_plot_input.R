@@ -43,44 +43,20 @@
 #'   input's own factor columns (\code{TRUE}) or no factors at all
 #'   (\code{FALSE}).
 #' @param require_factors Logical. Error when no factor column can be found.
-#' @param cell Estimand cell id, for an \code{mv_grid_result} only.
-#'   \code{NULL} keeps the specifications of all cells; the forks that define
-#'   the cells then come first among the factors, so every specification
-#'   stays marked with its clinical question.
 #'
 #' @return A list with \code{data} (the results data frame, factor columns
 #'   coerced to character), \code{factors} (character vector of factor column
 #'   names), \code{labels} (named list of display labels, one per factor) and
-#'   \code{factor_groups} (custom group definitions, or \code{NULL}), and
-#'   \code{is_grid} (\code{TRUE} for an \code{mv_grid_result}).
+#'   \code{factor_groups} (custom group definitions, or \code{NULL}).
 #' @keywords internal
 resolve_plot_input <- function(x, factors = NULL,
                                required = c("b", "ci.lb", "ci.ub", "pval", "k"),
                                use_default = TRUE,
-                               require_factors = TRUE,
-                               cell = NULL) {
+                               require_factors = TRUE) {
   label_lookup <- as.list(.plot_factor_default_labels)
   factor_groups <- NULL
-  is_grid <- inherits(x, "mv_grid_result")
-  if (!is.null(cell) && !is_grid) {
-    stop("`cell` is for results of run_multiverse_grid() only.", call. = FALSE)
-  }
 
-  if (is_grid) {
-    data <- grid_cell_for_plot(x, cell)
-    # Forks that define the clinical question come first: with all cells in
-    # one plot they are what tells the specifications of different questions
-    # apart. Within a single cell they are constant and drop out. Then the
-    # decisions that vary within a question, in the order they were declared.
-    decision_map <- attr(x$grid, "decision_map")
-    question_forks <- intersect(names(decision_map)[decision_map == "changes_question"],
-                                names(data))
-    question_forks <- question_forks[vapply(question_forks, function(fork_name) {
-      length(unique(data[[fork_name]][!is.na(data[[fork_name]])])) > 1
-    }, logical(1))]
-    default_factors <- c(question_forks, varying_forks_in(x, data))
-    label_lookup[default_factors] <- as.list(humanize_key(default_factors))
-  } else if (inherits(x, "multiverse_result")) {
+  if (inherits(x, "multiverse_result")) {
     data <- x$results
     default_factors <- if (is.null(data)) character(0) else .plot_detect_factors(data)
     if (!is.null(x$specifications)) {
@@ -99,7 +75,6 @@ resolve_plot_input <- function(x, factors = NULL,
   } else {
     stop("Input must be a multiverse_result object from run_multiverse_analysis(), ",
          "a pre_post_multiverse object from run_pre_post_multiverse(), ",
-         "an mv_grid_result object from run_multiverse_grid(), ",
          "or a data frame of results")
   }
 
@@ -151,29 +126,5 @@ resolve_plot_input <- function(x, factors = NULL,
     data[[col]] <- as.character(data[[col]])
   }
 
-  list(data = data, factors = factors, labels = factor_labels,
-       factor_groups = factor_groups, is_grid = is_grid)
-}
-
-#' Inference-layer results of a grid result, for plotting
-#'
-#' Why this exists: the classic plots draw every row they are given. For a
-#' grid result only the inference layer may enter a plot of estimates (the
-#' bias layer holds indefensible specifications), and the caller chooses
-#' between all estimand cells together and one cell on its own.
-#'
-#' @param result An \code{mv_grid_result}.
-#' @param cell Estimand cell id, or \code{NULL} for all cells.
-#' @return Data frame of converged inference specifications.
-#' @keywords internal
-grid_cell_for_plot <- function(result, cell = NULL) {
-  if (is.null(cell)) {
-    inference <- result$results[result$results$layer == "inference", ,
-                                drop = FALSE]
-    return(inference)
-  }
-  if (!is.character(cell) || length(cell) != 1) {
-    stop("`cell` must name exactly one estimand cell.", call. = FALSE)
-  }
-  cell_slice(result, cell)
+  list(data = data, factors = factors, labels = factor_labels, factor_groups = factor_groups)
 }

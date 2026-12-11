@@ -26,8 +26,7 @@ shorten_cell_label <- function(x) {
 #' specifications, not probabilities of correctness.
 #'
 #' The figure is styled for print (\code{\link{theme_multiverse}}): no title
-#' by default, because journals set the figure title in the caption, and a
-#' short key inside the panel instead of a legend.
+#' by default, because journals set the figure title in the caption.
 #'
 #' @param result An \code{mv_grid_result}.
 #' @param cell Estimand cell id (one cell: effect displays never pool
@@ -35,10 +34,9 @@ shorten_cell_label <- function(x) {
 #' @param title Optional title. Default \code{NULL}: no title.
 #' @param effect_label Name of the effect size on the x axis. Default
 #'   \code{"Hedges' g"}.
-#' @param show_key Logical. Write what the line and the band mean into the
-#'   top left corner of the panel (default \code{TRUE}). The corner is empty
-#'   because the curve runs from bottom left to top right. Set to
-#'   \code{FALSE} when the caption explains them.
+#' @param show_key Logical. Name the line and the band in a legend below the
+#'   panel (default \code{TRUE}). Set to \code{FALSE} when the caption
+#'   explains them.
 #' @return A ggplot object.
 #' @examples
 #' \donttest{
@@ -79,19 +77,31 @@ plot_two_layer <- function(result, cell, title = NULL,
   est <- data.frame(x = ord_b, p = p)
   band_colour <- fork_option_colours(1)
 
+  # Line and band are named in a legend below the panel. Up to 0.4.3 the
+  # explanation was a subtitle, which was cut off at ordinary figure widths.
+  # The legend entries are made by mapping constant labels to colour and fill.
+  line_name <- "Point estimates"
+  band_name <- "95% confidence limits"
   plot <- ggplot2::ggplot() +
     ggplot2::geom_ribbon(
       data = band,
-      ggplot2::aes(xmin = .data$x_lb, xmax = .data$x_ub, y = .data$p),
-      fill = band_colour, alpha = 0.25, orientation = "y"
+      ggplot2::aes(xmin = .data$x_lb, xmax = .data$x_ub, y = .data$p,
+                   fill = band_name),
+      alpha = 0.3, orientation = "y"
     ) +
     ggplot2::geom_step(
-      data = est, ggplot2::aes(x = .data$x, y = .data$p),
-      linewidth = 0.9, color = "black"
+      data = est, ggplot2::aes(x = .data$x, y = .data$p, colour = line_name),
+      linewidth = 0.9
     ) +
     ggplot2::geom_vline(xintercept = 0, linetype = "dashed",
                         color = "grey50") +
-    ggplot2::scale_y_continuous(labels = scales::label_percent()) +
+    ggplot2::scale_colour_manual(values = stats::setNames("black", line_name),
+                                 name = NULL) +
+    ggplot2::scale_fill_manual(values = stats::setNames(band_colour, band_name),
+                               name = NULL) +
+    ggplot2::scale_y_continuous(labels = scales::label_percent(),
+                                limits = c(0, 1),
+                                expand = ggplot2::expansion(mult = c(0, 0.02))) +
     ggplot2::labs(
       title = title,
       x = sprintf("Pooled effect (%s)", effect_label),
@@ -102,16 +112,8 @@ plot_two_layer <- function(result, cell, title = NULL,
     # reading values off the curve
     ggplot2::theme(panel.grid.major.x = ggplot2::element_line(colour = "grey92"))
 
-  if (isTRUE(show_key)) {
-    # Up to 0.4.3 this explanation was a subtitle, which was cut off at
-    # ordinary figure widths. Inside the panel it cannot be clipped and
-    # survives when the figure is placed without title.
-    plot <- plot +
-      ggplot2::annotate(
-        "text", x = -Inf, y = Inf, hjust = -0.05, vjust = 1.4,
-        size = 3.3, lineheight = 1.1,
-        label = "Line: point estimates\nBand: 95% confidence limits"
-      )
+  if (!isTRUE(show_key)) {
+    plot <- plot + ggplot2::theme(legend.position = "none")
   }
   plot
 }
@@ -125,9 +127,10 @@ plot_two_layer <- function(result, cell, title = NULL,
 #' by default, because journals set the figure title in the caption;
 #' colour-blind safe colours; points and intervals that stay visible at
 #' column width; and readable labels instead of the keys used in the code.
-#' Keys without a label are shown with underscores replaced by spaces
-#' (\code{all_controls} becomes "All controls"); pass \code{cell_labels} and
-#' \code{color_labels} for full wording.
+#' Estimators, dependency strategies and the built-in forks have a wording
+#' (\code{reml} is shown as "REML"). Other keys are shown with underscores
+#' replaced by spaces (\code{all_controls} becomes "All controls"); pass
+#' \code{cell_labels} and \code{color_labels} for full wording.
 #'
 #' @param result An \code{mv_grid_result}.
 #' @param color_by Fork name to color points by (default dependency if
@@ -146,8 +149,8 @@ plot_two_layer <- function(result, cell, title = NULL,
 #' @param color_labels Optional named character vector with the legend label
 #'   of each option of the \code{color_by} fork
 #'   (\code{c(aggregate = "Aggregated per study")}).
-#' @param color_title Legend title. Default: the name of the \code{color_by}
-#'   fork with underscores replaced by spaces.
+#' @param color_title Legend title. Default: the wording of the
+#'   \code{color_by} fork.
 #' @param title Optional title. Default \code{NULL}: no title.
 #' @param effect_label Name of the effect size on the y axis. Default
 #'   \code{"Hedges' g"}.
@@ -232,10 +235,14 @@ plot_grid_spec_curve <- function(result, color_by = NULL, ci_coverage = 0.95,
   plot <- ggplot2::ggplot(df, aes_args) +
     ggplot2::geom_hline(yintercept = 0, linetype = "dashed",
                         color = "grey50") +
-    ggplot2::geom_errorbar(
+    # Intervals at full strength: a faint interval disappears in print. The
+    # point estimate stays readable on top of it through a white ring
+    # (a slightly larger white point drawn underneath).
+    ggplot2::geom_linerange(
       ggplot2::aes(ymin = .data$ci.lb, ymax = .data$ci.ub),
-      width = 0, alpha = 0.6, linewidth = 0.5
+      linewidth = 0.6
     ) +
+    ggplot2::geom_point(colour = "white", size = point_size + 0.8) +
     ggplot2::geom_point(size = point_size) +
     ggplot2::facet_wrap(~cell_id, scales = "free_x",
                         labeller = facet_labeller) +
@@ -243,7 +250,8 @@ plot_grid_spec_curve <- function(result, color_by = NULL, ci_coverage = 0.95,
     ggplot2::labs(
       title = title,
       x = "Specification (ordered by effect size)",
-      y = sprintf("Pooled effect (%s) with 95%% CI", effect_label),
+      # short enough to fit beside a panel of ordinary height
+      y = sprintf("%s (95%% CI)", effect_label),
       caption = cut_caption
     ) +
     # coord_cartesian() zooms without dropping data, so an interval that
@@ -265,7 +273,7 @@ plot_grid_spec_curve <- function(result, color_by = NULL, ci_coverage = 0.95,
       ggplot2::scale_colour_manual(
         values = option_colours,
         labels = option_text,
-        name = if (is.null(color_title)) humanize_key(color_by) else color_title
+        name = if (is.null(color_title)) label_options(color_by) else color_title
       )
   }
   plot
