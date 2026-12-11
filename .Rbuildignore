@@ -9,6 +9,8 @@ tutorials/
 ^Meta$
 ^dev$
 ^docs$
+^_pkgdown\.yml$
+^pkgdown$
 
 ^shiny$
 
