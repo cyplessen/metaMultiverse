@@ -15,6 +15,9 @@ handle several effect sizes from one study, which estimator to use.
 `metaMultiverse` runs every defensible combination of these decisions and
 shows how much the result depends on them.
 
+The documentation, with tutorials and a reference for every function, is at
+<https://cyplessen.github.io/metaMultiverse/>.
+
 ## What the package does
 
 - **Declares decisions as forks.** Every decision gets a ruling

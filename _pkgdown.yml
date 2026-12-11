@@ -1,0 +1,158 @@
+# Configuration of the package website, built with pkgdown and served at the
+# URL below. The site is rebuilt by .github/workflows/pkgdown.yaml on every
+# push to main, so this file is the only place the layout is decided.
+url: https://cyplessen.github.io/metaMultiverse/
+
+template:
+  bootstrap: 5
+
+# The vignettes, in the order a new user should read them.
+articles:
+- title: Tutorials
+  navbar: ~
+  contents:
+  - getting-started
+  - eunx-workflow
+  - multiverse-theory-practice-IMPROVED
+
+# The reference index follows the order of a typical analysis: declare the
+# decisions, run the grid, summarise, attribute, plot, report.
+#
+# pkgdown stops the build when a documented function is missing from this
+# index. Plot, table and theme functions are therefore picked up by prefix
+# (starts_with / matches), so that a new plot_*() or table_*() function
+# appears on the site without an edit to this file.
+reference:
+- title: Declare decisions as forks
+  desc: >
+    The fork pipeline. Every decision is a fork with a ruling and a written
+    justification; a domain config collects the forks for one dataset.
+  contents:
+  - fork
+  - plausibility_fork
+  - domain_config
+  - validate_domain_config
+  - decision_crosswalk
+  - warrant_table
+  - export_prereg_config
+
+- title: Build and run the specification grid
+  desc: >
+    Cross the forks into a grid of specifications and estimate every one.
+  contents:
+  - build_specification_grid
+  - summary.mv_spec_grid
+  - run_multiverse_grid
+  - apply_eligibility
+  - lookup_spec
+
+- title: Summarise per estimand cell
+  desc: >
+    Effect summaries are reported per estimand cell and are never pooled
+    across decisions that change the question.
+  contents:
+  - summarize_effects
+  - summarize_divergence
+  - partition_divergence
+  - assert_single_estimand
+  - disjoint_cells
+  - spec_weights
+  - shorten_cell_label
+
+- title: Where the spread comes from
+  desc: >
+    Variance attribution per fork, paired contrasts between two levels of a
+    fork, and fragility metrics.
+  contents:
+  - attribute_variance
+  - fork_contrast
+  - fragility_metrics
+  - m1_fork_impact
+  - m2_spec_i2
+  - m3_mid_consistency
+  - m4_fork_balanced
+  - m5_lofo
+  - m6_common_subgrid
+  - check_fork_tolerances
+  - audit_universes
+
+- title: Sampling noise
+  desc: >
+    A study-level bootstrap that separates the spread between specifications
+    from sampling noise.
+  contents:
+  - bootstrap_multiverse
+  - boot_interval
+  - boot_specification_sd
+
+- title: Attrition and comparison across domains
+  desc: >
+    Which specifications could not be estimated and why, and which forks and
+    specifications are available in several domains.
+  contents:
+  - attrition_summary
+  - attrition_report
+  - fork_availability_matrix
+  - common_core_specs
+
+- title: Estimators
+  desc: >
+    The meta-analytic methods a specification can use, and how to register
+    your own.
+  contents:
+  - list_ma_methods
+  - register_metafor_estimators
+
+- title: Plots
+  desc: >
+    Specification curves, vibration-of-effects plots and the two-layer
+    uncertainty plot.
+  contents:
+  - starts_with("plot_")
+  - matches("^theme_multiverse$")
+  - create_interactive_multiverse_plots
+
+- title: Tables and reports
+  contents:
+  - starts_with("table_")
+  - report_grid_result
+  - generate_multiverse_report
+  - generate_multiverse_report_text
+
+- title: Effect sizes and data checks
+  desc: >
+    Compute effect sizes from arm-level pre/post data and flag implausible
+    values before the analysis.
+  contents:
+  - compute_pre_post_es
+  - run_pre_post_multiverse
+  - flag_effect_sizes
+  - add_plausibility_flags
+  - check_data_multiverse
+
+- title: Classic pipeline
+  desc: >
+    The original interface with positional `wf_` columns. It is kept until
+    version 1.0 and receives bug fixes only; new analyses should use the
+    fork pipeline above.
+  contents:
+  - define_factors
+  - create_multiverse_specifications
+  - run_multiverse_analysis
+  - general_multiverse
+
+- title: Data
+  contents:
+  - data_digDep
+  - simulate_multiverse_data
+
+# Documented but not exported plotting helpers. The reserved title "internal"
+# keeps them off the index without the build stopping because they are
+# missing from it.
+- title: internal
+  contents:
+  - assign_quantile_levels
+  - compute_density_colors
+  - generate_dynamic_labels
+  - generate_tooltip
+  - generate_tooltip_voe
