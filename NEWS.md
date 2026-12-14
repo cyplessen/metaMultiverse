@@ -24,8 +24,7 @@ Preparation for a CRAN submission. No estimate changes.
 * Tests that take several seconds are skipped on CRAN and still run on
   GitHub.
 * `DESCRIPTION`: method references added to the description; the unused
-  suggested packages `quarto`, `KernSmooth`, `kableExtra` and `jsonlite`
-  were removed.
+  suggested packages `quarto`, `kableExtra` and `jsonlite` were removed.
 * `data_digDep` names its source.
 
 # metaMultiverse 0.4.4 (2026-12-11)
