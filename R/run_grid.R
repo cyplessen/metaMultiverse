@@ -26,6 +26,30 @@
 #'   \code{dependency_used} are the estimator and dependency strategy that
 #'   were run. The two differ where a fork's \code{overrides} replace the
 #'   engine settings, as in bias-layer rows.
+#' @examples
+#' dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+#' cfg <- domain_config(
+#'   domain = "example",
+#'   forks = list(
+#'     fork("comparator", type = "data", decision = "changes_question",
+#'          family = "clinical", column = "comparator",
+#'          levels = list(wl = "wl", cau = "cau"),
+#'          justification = "Control condition changes the question"),
+#'     fork("ma_method", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("reml", "pm"),
+#'          justification = "Both estimators are defensible"),
+#'     fork("dependency", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("aggregate", "select_max"),
+#'          justification = "Both ways to handle dependent effects are defensible")
+#'   ),
+#'   estimand = list(population = "simulated adults",
+#'                   intervention = "simulated treatment",
+#'                   outcome = "symptoms", timepoint = "post-treatment")
+#' )
+#' grid <- build_specification_grid(cfg, dat)
+#' result <- run_multiverse_grid(grid, progress = FALSE)
+#' result
+#' head(result$results)
 #' @export
 run_multiverse_grid <- function(grid, within_study_correlation = 0.6,
                                 progress = TRUE, rho = NULL) {
@@ -239,6 +263,29 @@ print.mv_grid_result <- function(x, ...) {
 #'
 #' @param result An \code{mv_grid_result}.
 #' @return Data frame with stage counts.
+#' @examples
+#' dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+#' cfg <- domain_config(
+#'   domain = "example",
+#'   forks = list(
+#'     fork("comparator", type = "data", decision = "changes_question",
+#'          family = "clinical", column = "comparator",
+#'          levels = list(wl = "wl", cau = "cau"),
+#'          justification = "Control condition changes the question"),
+#'     fork("ma_method", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("reml", "pm"),
+#'          justification = "Both estimators are defensible"),
+#'     fork("dependency", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("aggregate", "select_max"),
+#'          justification = "Both ways to handle dependent effects are defensible")
+#'   ),
+#'   estimand = list(population = "simulated adults",
+#'                   intervention = "simulated treatment",
+#'                   outcome = "symptoms", timepoint = "post-treatment")
+#' )
+#' grid <- build_specification_grid(cfg, dat)
+#' result <- run_multiverse_grid(grid, progress = FALSE)
+#' attrition_summary(result)
 #' @export
 attrition_summary <- function(result) {
   stopifnot(inherits(result, "mv_grid_result"))
@@ -368,6 +415,29 @@ audit_universes <- function(result, i2_high = 50) {
 #'   weighted distribution function), \code{sign_consistency} is a weighted
 #'   share, and a \code{measure} column is appended.
 #' @return Data frame of per-cell summaries (inference layer only).
+#' @examples
+#' dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+#' cfg <- domain_config(
+#'   domain = "example",
+#'   forks = list(
+#'     fork("comparator", type = "data", decision = "changes_question",
+#'          family = "clinical", column = "comparator",
+#'          levels = list(wl = "wl", cau = "cau"),
+#'          justification = "Control condition changes the question"),
+#'     fork("ma_method", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("reml", "pm"),
+#'          justification = "Both estimators are defensible"),
+#'     fork("dependency", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("aggregate", "select_max"),
+#'          justification = "Both ways to handle dependent effects are defensible")
+#'   ),
+#'   estimand = list(population = "simulated adults",
+#'                   intervention = "simulated treatment",
+#'                   outcome = "symptoms", timepoint = "post-treatment")
+#' )
+#' grid <- build_specification_grid(cfg, dat)
+#' result <- run_multiverse_grid(grid, progress = FALSE)
+#' summarize_effects(result)
 #' @export
 summarize_effects <- function(result, cells = NULL,
                               measure = c("paths", "declared", "options")) {

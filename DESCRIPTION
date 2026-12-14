@@ -9,17 +9,22 @@ Authors@R: person(given = c("Constantin", "Yves"),
                   role = c("aut", "cre", "cph"),
                   comment = c(ORCID = "0000-0002-4907-3505",
                               affiliation = "Psychotherapy and Psychotherapy Research (CBT), Center for Psychotherapy, University of Graz"))
-Description: A toolkit for multiverse meta-analysis: generate specification
-    grids over study-selection and analytic decisions, estimate every
-    specification (REML, Paule-Mandel, Hartung-Knapp/Sidik-Jonkman, PET-PEESE,
-    p-uniform*, UWLS, WAAP, three-level and robust variance models), and
-    visualize the results as specification curves and vibration-of-effects
-    plots. Decisions are declared as named forks with a ruling (equivalent,
-    uncertain, changes the question, indefensible) and a required
-    justification; question-changing decisions define estimand cells that
-    are never pooled, and an attrition ledger records every specification
-    that could not be estimated. Effect sizes can be computed from arm-level
-    pre/post data with the metric varied as a further decision.
+Description: A toolkit for multiverse meta-analysis as described by
+    Voracek, Kossmeier and Tran (2019) <doi:10.1027/2151-2604/a000357>:
+    generate specification grids over study-selection and analytic decisions,
+    estimate every specification (REML, Paule-Mandel, Hartung-Knapp
+    adjustment by Knapp and Hartung (2003) <doi:10.1002/sim.1482>, PET-PEESE
+    by Stanley and Doucouliagos (2014) <doi:10.1002/jrsm.1095>, p-uniform*,
+    UWLS and WAAP by Stanley, Doucouliagos and Ioannidis (2022)
+    <doi:10.1177/25152459221120427>, three-level and robust variance models
+    by Tipton (2015) <doi:10.1037/met0000011>), and visualize the results as
+    specification curves and vibration-of-effects plots. Decisions are
+    declared as named forks with a ruling (equivalent, uncertain, changes the
+    question, indefensible) and a required justification; question-changing
+    decisions define estimand cells that are never pooled, and an attrition
+    ledger records every specification that could not be estimated. Effect
+    sizes can be computed from arm-level pre/post data with the metric varied
+    as a further decision.
 VignetteBuilder: knitr
 License: MIT + file LICENSE
 URL: https://cyplessen.github.io/metaMultiverse/,
@@ -49,17 +54,13 @@ Imports:
 Suggests:
     testthat (>= 3.0.0),
     withr,
-    KernSmooth,
     clubSandwich,
     knitr,
     rmarkdown,
-    quarto,
-    kableExtra,
     markdown,
     shiny,
     shinydashboard,
-    DT,
-    jsonlite
+    DT
 Config/testthat/edition: 3
 Depends: 
     R (>= 4.1.0)

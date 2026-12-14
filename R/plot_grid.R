@@ -308,7 +308,7 @@ plot_grid_spec_curve <- function(result, color_by = NULL, ci_coverage = 0.95,
 #' ci_ub <- b + 0.1
 #' ci_lb[1] <- -3
 #' metaMultiverse:::compute_curve_axis_limits(b, ci_lb, ci_ub)
-#' @keywords internal
+#' @noRd
 compute_curve_axis_limits <- function(b, ci_lb, ci_ub, ci_coverage = 0.95,
                                       padding = 0.05) {
   if (!is.numeric(ci_coverage) || length(ci_coverage) != 1 ||

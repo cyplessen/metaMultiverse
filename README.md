@@ -331,8 +331,9 @@ shiny::runApp(system.file("shiny", package = "metaMultiverse"))
 # Introduction to the classic pipeline
 vignette("getting-started", package = "metaMultiverse")
 
-# Theory and practice of multiverse meta-analysis
-vignette("multiverse-theory-practice-IMPROVED", package = "metaMultiverse")
+# Theory and practice of multiverse meta-analysis: a long tutorial on the
+# package website (not installed with the package)
+# https://cyplessen.github.io/metaMultiverse/articles/multiverse-theory-practice.html
 
 # Fork pipeline: rulings, estimand cells, attrition ledger, variance
 # attribution, paired contrasts and the bootstrap

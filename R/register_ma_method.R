@@ -51,5 +51,11 @@ resolve_deprecated_ma_methods <- function(ma_methods) {
 }
 
 #' List available estimators
+#'
+#' @return Character vector with the keys of all registered meta-analytic
+#'   methods, as accepted by the \code{ma_methods} argument of
+#'   \code{\link{create_multiverse_specifications}}.
+#' @examples
+#' list_ma_methods()
 #' @export
 list_ma_methods <- function() names(as.list(.ma_method_registry))

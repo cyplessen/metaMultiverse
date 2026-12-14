@@ -1,3 +1,33 @@
+# metaMultiverse (development version)
+
+Preparation for a CRAN submission. No estimate changes.
+
+* The package is much smaller (about 2 MB instead of 14 MB): two unused
+  photos were removed from the Shiny app folder.
+* The summary printed by `create_multiverse_specifications()` is now a
+  message, so `suppressMessages()` silences it.
+* Help pages: all examples now run on simulated data
+  (`simulate_multiverse_data()`) instead of being wrapped in `\dontrun{}`;
+  `fork()`, `domain_config()`, `validate_domain_config()`,
+  `build_specification_grid()`, `run_multiverse_grid()`,
+  `attrition_summary()`, `summarize_effects()`,
+  `simulate_multiverse_data()` and `list_ma_methods()` gain examples;
+  `list_ma_methods()` and `general_multiverse_enhanced()` document their
+  return value. Eight internal helpers no longer have a help page.
+* The long tutorial "Multiverse Meta-Analysis: Theory and Practice" is now an
+  article on the package website and no longer an installed vignette,
+  because it takes about two minutes to run. Its file name lost the
+  `-IMPROVED` suffix.
+* The bootstrap example in the fork-pipeline vignette uses 10 replicates
+  instead of 30, which brings the vignette from about a minute to about
+  half a minute.
+* Tests that take several seconds are skipped on CRAN and still run on
+  GitHub.
+* `DESCRIPTION`: method references added to the description; the unused
+  suggested packages `quarto`, `KernSmooth`, `kableExtra` and `jsonlite`
+  were removed.
+* `data_digDep` names its source.
+
 # metaMultiverse 0.4.4 (2026-12-11)
 
 Figures and tables of the fork pipeline are now ready for a manuscript

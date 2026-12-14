@@ -30,3 +30,5 @@ tutorials/
 ^CLAUDE\.md$
 ^inst/shiny/rsconnect$
 ^\.github$
+^inst/shiny/shiny\.Rproj$
+^vignettes/articles$

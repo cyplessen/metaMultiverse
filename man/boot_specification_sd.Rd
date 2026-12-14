@@ -38,7 +38,28 @@ variance below zero means the observed disagreement is no larger than
 noise would produce; it is reported as zero.
 }
 \examples{
-\dontrun{
+dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+cfg <- domain_config(
+  domain = "example",
+  forks = list(
+    fork("comparator", type = "data", decision = "changes_question",
+         family = "clinical", column = "comparator",
+         levels = list(wl = "wl", cau = "cau"),
+         justification = "Control condition changes the question"),
+    fork("ma_method", type = "analysis", decision = "uncertain",
+         family = "analytic", levels = c("reml", "pm"),
+         justification = "Both estimators are defensible"),
+    fork("dependency", type = "analysis", decision = "uncertain",
+         family = "analytic", levels = c("aggregate", "select_max"),
+         justification = "Both ways to handle dependent effects are defensible")
+  ),
+  estimand = list(population = "simulated adults",
+                  intervention = "simulated treatment",
+                  outcome = "symptoms", timepoint = "post-treatment")
+)
+result <- run_multiverse_grid(build_specification_grid(cfg, dat),
+                              progress = FALSE)
+# 5 replicates keep the example fast; use 500 or more in practice
+boot <- bootstrap_multiverse(result, n_replicates = 5, seed = 1)
 boot_specification_sd(boot, cell = "comparator=cau")
-}
 }

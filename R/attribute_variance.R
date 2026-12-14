@@ -78,10 +78,29 @@
 #' importance of dependent inputs. SIAM/ASA Journal on Uncertainty
 #' Quantification. arXiv:1610.02080
 #' @examples
-#' \dontrun{
+#' dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+#' cfg <- domain_config(
+#'   domain = "example",
+#'   forks = list(
+#'     fork("comparator", type = "data", decision = "changes_question",
+#'          family = "clinical", column = "comparator",
+#'          levels = list(wl = "wl", cau = "cau"),
+#'          justification = "Control condition changes the question"),
+#'     fork("ma_method", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("reml", "pm"),
+#'          justification = "Both estimators are defensible"),
+#'     fork("dependency", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("aggregate", "select_max"),
+#'          justification = "Both ways to handle dependent effects are defensible")
+#'   ),
+#'   estimand = list(population = "simulated adults",
+#'                   intervention = "simulated treatment",
+#'                   outcome = "symptoms", timepoint = "post-treatment")
+#' )
+#' result <- run_multiverse_grid(build_specification_grid(cfg, dat),
+#'                               progress = FALSE)
 #' attribute_variance(result, cell = "comparator=cau",
 #'                    combine = list(pooling = c("ma_method", "dependency")))
-#' }
 #' @export
 attribute_variance <- function(result,
                                cell = NULL,
@@ -303,9 +322,28 @@ explained_variance <- function(df, w, s) {
 #'   n_specs), \code{sd_between}, \code{sd_within}, \code{sd_total},
 #'   \code{between_share}, and \code{measure}.
 #' @examples
-#' \dontrun{
+#' dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+#' cfg <- domain_config(
+#'   domain = "example",
+#'   forks = list(
+#'     fork("comparator", type = "data", decision = "changes_question",
+#'          family = "clinical", column = "comparator",
+#'          levels = list(wl = "wl", cau = "cau"),
+#'          justification = "Control condition changes the question"),
+#'     fork("ma_method", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("reml", "pm"),
+#'          justification = "Both estimators are defensible"),
+#'     fork("dependency", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("aggregate", "select_max"),
+#'          justification = "Both ways to handle dependent effects are defensible")
+#'   ),
+#'   estimand = list(population = "simulated adults",
+#'                   intervention = "simulated treatment",
+#'                   outcome = "symptoms", timepoint = "post-treatment")
+#' )
+#' result <- run_multiverse_grid(build_specification_grid(cfg, dat),
+#'                               progress = FALSE)
 #' partition_divergence(result)
-#' }
 #' @export
 partition_divergence <- function(result,
                                  cells = NULL,
@@ -390,9 +428,28 @@ partition_divergence <- function(result,
 #' @return Character vector of cell ids (those with converged inference
 #'   specifications).
 #' @examples
-#' \dontrun{
+#' dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+#' cfg <- domain_config(
+#'   domain = "example",
+#'   forks = list(
+#'     fork("comparator", type = "data", decision = "changes_question",
+#'          family = "clinical", column = "comparator",
+#'          levels = list(wl = "wl", cau = "cau"),
+#'          justification = "Control condition changes the question"),
+#'     fork("ma_method", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("reml", "pm"),
+#'          justification = "Both estimators are defensible"),
+#'     fork("dependency", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("aggregate", "select_max"),
+#'          justification = "Both ways to handle dependent effects are defensible")
+#'   ),
+#'   estimand = list(population = "simulated adults",
+#'                   intervention = "simulated treatment",
+#'                   outcome = "symptoms", timepoint = "post-treatment")
+#' )
+#' result <- run_multiverse_grid(build_specification_grid(cfg, dat),
+#'                               progress = FALSE)
 #' disjoint_cells(result)
-#' }
 #' @export
 disjoint_cells <- function(result) {
   stopifnot(inherits(result, "mv_grid_result"))

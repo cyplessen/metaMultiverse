@@ -25,7 +25,10 @@ A data frame with rows representing effect sizes and 12 variables:
 }
 }
 \source{
-Depression digital intervention studies compiled for multiverse meta-analysis.
+Effect sizes extracted from published randomized trials of digital
+  interventions for depression, compiled by the package author for the
+  multiverse meta-analysis reported in Plessen et al. (2024),
+  \doi{10.1016/j.jad.2024.10.018}.
 }
 \usage{
 data_digDep

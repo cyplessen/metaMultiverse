@@ -41,3 +41,28 @@ loss is recorded in the attrition ledger with a machine-readable stage and
 reason -- nothing is silently dropped. Results carry \code{spec_id} for
 full traceability via \code{\link{lookup_spec}}.
 }
+\examples{
+dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+cfg <- domain_config(
+  domain = "example",
+  forks = list(
+    fork("comparator", type = "data", decision = "changes_question",
+         family = "clinical", column = "comparator",
+         levels = list(wl = "wl", cau = "cau"),
+         justification = "Control condition changes the question"),
+    fork("ma_method", type = "analysis", decision = "uncertain",
+         family = "analytic", levels = c("reml", "pm"),
+         justification = "Both estimators are defensible"),
+    fork("dependency", type = "analysis", decision = "uncertain",
+         family = "analytic", levels = c("aggregate", "select_max"),
+         justification = "Both ways to handle dependent effects are defensible")
+  ),
+  estimand = list(population = "simulated adults",
+                  intervention = "simulated treatment",
+                  outcome = "symptoms", timepoint = "post-treatment")
+)
+grid <- build_specification_grid(cfg, dat)
+result <- run_multiverse_grid(grid, progress = FALSE)
+result
+head(result$results)
+}

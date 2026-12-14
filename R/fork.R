@@ -94,6 +94,18 @@
 #'   weighting when \code{weights} is given.
 #'
 #' @return An object of class \code{"mv_fork"}.
+#' @examples
+#' # A data fork: which control conditions are compared. It changes the
+#' # question, so each level becomes its own estimand cell.
+#' fork("comparator", type = "data", decision = "changes_question",
+#'      family = "clinical", column = "comparator",
+#'      levels = list(wl = "wl", cau = "cau"),
+#'      justification = "Control condition changes the question")
+#'
+#' # An analysis fork: two estimators that are both defensible.
+#' fork("ma_method", type = "analysis", decision = "uncertain",
+#'      family = "analytic", levels = c("reml", "pm"),
+#'      justification = "Both estimators are defensible")
 #' @export
 fork <- function(name,
                  type = "data",

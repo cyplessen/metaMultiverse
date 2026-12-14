@@ -146,7 +146,7 @@ assign_quantile_levels <- function(data, k_column, num_levels = 9) {
 #' @examples
 #' # all intervals positive: the lower limit stays below the lowest interval
 #' metaMultiverse:::compute_ci_axis_limits(c(0.2, 0.3), c(0.4, 0.6))
-#' @keywords internal
+#' @noRd
 compute_ci_axis_limits <- function(ci_lb, ci_ub, padding = 0.05) {
   ci_range <- range(c(ci_lb, ci_ub), na.rm = TRUE)
   ci_range + c(-1, 1) * padding * diff(ci_range)

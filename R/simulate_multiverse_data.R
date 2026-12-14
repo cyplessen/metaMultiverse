@@ -19,6 +19,9 @@
 #' @param seed Seed for reproducibility.
 #' @return Data frame with columns study, es_id, yi, vi, comparator, format,
 #'   rob (1 = high risk), n_arm.
+#' @examples
+#' dat <- simulate_multiverse_data(n_studies = 10, seed = 1)
+#' head(dat)
 #' @export
 simulate_multiverse_data <- function(n_studies = 30,
                                      true_effect = 0.4,

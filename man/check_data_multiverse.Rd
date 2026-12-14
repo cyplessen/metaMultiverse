@@ -61,17 +61,19 @@ Performs comprehensive validation:
 After validation, all data will have both formats for cross-package compatibility.
 }
 \examples{
-\dontrun{
+# Simulated data with a known true effect, so the example runs anywhere
+dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+
 # Direct validation
-validated_data <- check_data_multiverse(meta_data)
+validated_data <- check_data_multiverse(dat)
 
 # Pipeline usage
-results <- meta_data \%>\%
-  check_data_multiverse() \%>\%
-  define_factors(Population = "wf_1") \%>\%
-  create_multiverse_specifications() \%>\%
-  run_multiverse_analysis()
-}
+results <- dat |>
+  check_data_multiverse() |>
+  define_factors(Format = "format") |>
+  create_multiverse_specifications(ma_methods = c("reml", "fe"),
+                                   dependencies = "aggregate") |>
+  run_multiverse_analysis(progress = FALSE)
 
 }
 \seealso{

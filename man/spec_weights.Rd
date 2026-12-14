@@ -71,8 +71,27 @@ extinct option (one surviving specification) would then carry its full
 declared weight on a single estimate.
 }
 \examples{
-\dontrun{
+dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+cfg <- domain_config(
+  domain = "example",
+  forks = list(
+    fork("comparator", type = "data", decision = "changes_question",
+         family = "clinical", column = "comparator",
+         levels = list(wl = "wl", cau = "cau"),
+         justification = "Control condition changes the question"),
+    fork("ma_method", type = "analysis", decision = "uncertain",
+         family = "analytic", levels = c("reml", "pm"),
+         justification = "Both estimators are defensible"),
+    fork("dependency", type = "analysis", decision = "uncertain",
+         family = "analytic", levels = c("aggregate", "select_max"),
+         justification = "Both ways to handle dependent effects are defensible")
+  ),
+  estimand = list(population = "simulated adults",
+                  intervention = "simulated treatment",
+                  outcome = "symptoms", timepoint = "post-treatment")
+)
+result <- run_multiverse_grid(build_specification_grid(cfg, dat),
+                              progress = FALSE)
 weighted <- spec_weights(result, measure = "declared")
 attr(weighted, "marginals")
-}
 }

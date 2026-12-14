@@ -111,30 +111,31 @@
 #' several calls.
 #'
 #' @examples
-#' \dontrun{
-#' # Basic usage
-#' multiverse %>% plot_spec_curve()
+#' # Simulated data with a known true effect, so the example runs anywhere
+#' dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+#' multiverse <- dat |>
+#'   check_data_multiverse() |>
+#'   define_factors(Comparator = "comparator|N", Format = "format|U") |>
+#'   create_multiverse_specifications(ma_methods = c("reml", "fe"),
+#'                                    dependencies = "aggregate") |>
+#'   run_multiverse_analysis(progress = FALSE)
+#'
+#' # Static plot of one multiverse (Comparator changes the question, so each
+#' # of its levels is a separate multiverse)
+#' plot_spec_curve(multiverse, interactive = FALSE, multiverse = "wl")
 #'
 #' # Static plot with custom y-axis limits
-#' multiverse %>%
-#'   plot_spec_curve(interactive = FALSE,
-#'                  ylim_lower = -0.5,
-#'                  ylim_upper = 1.5)
+#' plot_spec_curve(multiverse, interactive = FALSE, multiverse = "wl",
+#'                 ylim_lower = -0.5, ylim_upper = 1.5)
 #'
-#' # Non-colorblind-friendly palette (why would you?)
-#' multiverse %>%
-#'   plot_spec_curve(colorblind_friendly = FALSE)
-#'
-#' # Stacked pre/post results: the metric is drawn as a how factor
-#' # (d holds arm-level pre/post data, see ?run_pre_post_multiverse)
-#' mv <- run_pre_post_multiverse(d, which_factors = list(rater = "rater|E"))
-#' plot_spec_curve(mv, interactive = FALSE)
-#'
-#' # Any results data frame, naming (and labelling) the factor columns
-#' plot_spec_curve(mv$results, interactive = FALSE,
-#'                 factors = c("Rater" = "rater", "Metric" = "es_metric",
-#'                             "Method" = "ma_method"))
+#' # Interactive plot (the default) with tooltips
+#' if (interactive()) {
+#'   plot_spec_curve(multiverse, multiverse = "wl")
 #' }
+#'
+#' # Stacked pre/post results from run_pre_post_multiverse() are plotted the
+#' # same way, with the metric drawn as a how factor; see the examples in
+#' # ?run_pre_post_multiverse.
 #'
 #' @seealso
 #' \code{\link{plot_voe}} for vibration of effects visualization

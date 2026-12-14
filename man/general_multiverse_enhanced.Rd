@@ -25,6 +25,10 @@ May contain custom group names that require mapping to actual data levels.}
 \item{k_smallest_ma}{Integer. The smallest number of unique studies required for a valid meta-analysis.
 Defaults to 5.}
 }
+\value{
+The value of \code{\link{general_multiverse}}, called with the
+  same arguments, after a deprecation warning.
+}
 \description{
 **Deprecated:** This function is deprecated. Please use \code{\link{general_multiverse}} instead,
 which now includes all enhanced functionality.

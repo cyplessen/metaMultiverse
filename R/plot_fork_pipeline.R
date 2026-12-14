@@ -514,7 +514,7 @@ plot_voe_cells <- function(result, cell = NULL, cell_labels = NULL,
 #'   or character when \code{plain_text = TRUE}).
 #' @examples
 #' metaMultiverse:::voe_p_axis(-4, floor_exponent = -10, any_floored = FALSE)
-#' @keywords internal
+#' @noRd
 voe_p_axis <- function(lowest_exponent, floor_exponent, any_floored,
                        plain_text = FALSE) {
   step <- if (lowest_exponent >= -5) 1 else 2

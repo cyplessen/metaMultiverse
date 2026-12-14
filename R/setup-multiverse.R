@@ -243,6 +243,8 @@ check_data_multiverse_enhanced <- function(data, wf_setup = NULL) {
 #' which now includes all enhanced functionality.
 #'
 #' @inheritParams general_multiverse
+#' @return The value of \code{\link{general_multiverse}}, called with the
+#'   same arguments, after a deprecation warning.
 #' @keywords internal
 #' @export
 general_multiverse_enhanced <- function(i, data_multiverse, specifications, k_smallest_ma = getOption("metaMultiverse.k_smallest_ma", 5)) {

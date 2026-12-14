@@ -284,6 +284,9 @@ test_that("a full crossing is reported as complete", {
 })
 
 test_that("a pooled cell is kept when nothing more specific exists in it", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   dat <- simulate_multiverse_data(n_studies = 150, es_per_study = 1:2,
                                   seed = 5)
   formats <- unique(dat$format)

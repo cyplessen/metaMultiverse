@@ -54,28 +54,23 @@ Available methods retrieved via \code{\link{list_ma_methods}}.
 Invalid method-dependency combinations are automatically filtered out.
 }
 \examples{
-\dontrun{
-# Basic usage with defaults
-specs <- setup \%>\%
-  create_multiverse_specifications()
+# Simulated data with a known true effect, so the example runs anywhere
+dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+setup <- dat |>
+  check_data_multiverse() |>
+  define_factors(Comparator = "comparator|N", Format = "format|U")
 
 # Specific methods only
-specs <- setup \%>\%
-  create_multiverse_specifications(
-    ma_methods = c("reml", "fe", "pet-peese"),
-    dependencies = "aggregate"
-  )
+specs <- create_multiverse_specifications(
+  setup,
+  ma_methods = c("reml", "fe", "pet-peese"),
+  dependencies = "aggregate"
+)
+specs$number_specs
 
-# Pipeline usage
-results <- data \%>\%
-  check_data_multiverse() \%>\%
-  define_factors(
-    Population = "pop_type|E",
-    Quality = "quality|N"
-  ) \%>\%
-  create_multiverse_specifications() \%>\%
-  run_multiverse_analysis()
-}
+# With the defaults every registered method is used. This includes the
+# slow Bayesian method, so name the methods when speed matters.
+# specs <- create_multiverse_specifications(setup)
 
 }
 \seealso{

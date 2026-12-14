@@ -33,7 +33,7 @@ Meta-analysis requires making many analytical decisions: Which studies to includ
 
 This vignette shows you how to conduct a multiverse meta-analysis in 5 simple steps.
 
-**Want more depth?** See `vignette("multiverse-theory-practice")` for comprehensive theoretical background and advanced usage.
+**Want more depth?** See the online article [Multiverse Meta-Analysis: Theory and Practice](https://cyplessen.github.io/metaMultiverse/articles/multiverse-theory-practice.html) for comprehensive theoretical background and advanced usage.
 
 ## Installation
 
@@ -123,7 +123,7 @@ This is where you specify the "forking paths" in your analysis. There are three 
 - **U (Uncertain)**: Unclear which option is best
 - **N (Non-equivalent)**: Different research questions (creates separate multiverses)
 
-For detailed theoretical background on the E/U/N framework, see `vignette("multiverse-theory-practice")`.
+For detailed theoretical background on the E/U/N framework, see the online article [Multiverse Meta-Analysis: Theory and Practice](https://cyplessen.github.io/metaMultiverse/articles/multiverse-theory-practice.html).
 
 ## Simple Example: One Factor
 
@@ -269,7 +269,7 @@ Three ways to handle multiple effect sizes per study:
 
 Execute every specification:
 
-```{r run-analyses, cache=TRUE}
+```{r run-analyses}
 results <- specs %>%
   run_multiverse_analysis(
     verbose = FALSE,  # Set TRUE to see progress details
@@ -622,7 +622,7 @@ Multiverse meta-analysis transforms analytical flexibility from a source of conc
 # Further Reading
 
 **For theoretical depth:**
-See `vignette("multiverse-theory-practice")` for comprehensive coverage of the E/U/N framework, advanced interpretation, and reporting guidelines.
+See the online article [Multiverse Meta-Analysis: Theory and Practice](https://cyplessen.github.io/metaMultiverse/articles/multiverse-theory-practice.html) for comprehensive coverage of the E/U/N framework, advanced interpretation, and reporting guidelines.
 
 **For hands-on tutorial with real data:**
 See the [blog post tutorial](https://constantinyvesplessen.com/posts/metamultiverse-tutorial.html) for a step-by-step walkthrough using Metapsy API data.

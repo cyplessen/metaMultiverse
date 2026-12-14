@@ -240,7 +240,7 @@ The example uses few replicates to keep the vignette fast; use 500 or more
 in an analysis:
 
 ```{r bootstrap}
-boot <- bootstrap_multiverse(res, n_replicates = 30, seed = 1)
+boot <- bootstrap_multiverse(res, n_replicates = 10, seed = 1)
 boot_specification_sd(boot, cell = "comparator=cau")
 ```
 
