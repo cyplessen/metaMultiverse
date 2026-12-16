@@ -2,6 +2,7 @@
 
 <!-- badges: start -->
 ![Version](https://img.shields.io/badge/version-0.4.4-blue.svg)
+[![r-universe](https://cyplessen.r-universe.dev/badges/metaMultiverse)](https://cyplessen.r-universe.dev/metaMultiverse)
 [![R-CMD-check](https://github.com/cyplessen/metaMultiverse/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/cyplessen/metaMultiverse/actions/workflows/R-CMD-check.yaml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22705834.svg)](https://doi.org/10.5281/zenodo.22705834)
 ![R](https://img.shields.io/badge/R-%E2%89%A54.1-blue)
@@ -42,13 +43,26 @@ The documentation, with tutorials and a reference for every function, is at
 
 ## Installation
 
+Install the current version from
+[R-universe](https://cyplessen.r-universe.dev/metaMultiverse). This needs no
+extra package, and on Windows and macOS it installs a ready-built binary:
+
+```r
+install.packages(
+  "metaMultiverse",
+  repos = c("https://cyplessen.r-universe.dev", "https://cloud.r-project.org")
+)
+```
+
+Or install from GitHub:
+
 ```r
 # install.packages("remotes")
 remotes::install_github("cyplessen/metaMultiverse")
 ```
 
-For a paper, install a fixed release, so that the analysis can be repeated
-with exactly the same code:
+For a paper, install a fixed release from GitHub, so that the analysis can be
+repeated with exactly the same code:
 
 ```r
 remotes::install_github("cyplessen/metaMultiverse@v0.4.4")
