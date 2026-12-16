@@ -6,6 +6,9 @@
 # ==============================================================================
 
 test_that("basic pipeline executes successfully from data to results", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   # Load data
   data("data_digDep")
 
@@ -49,6 +52,9 @@ test_that("basic pipeline executes successfully from data to results", {
 # ==============================================================================
 
 test_that("pipeline handles multiple factors correctly", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   data("data_digDep")
 
   results <- data_digDep %>%
@@ -77,6 +83,9 @@ test_that("pipeline handles multiple factors correctly", {
 # ==============================================================================
 
 test_that("pipeline handles custom factor groupings", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   data("data_digDep")
 
   results <- data_digDep %>%
@@ -111,6 +120,9 @@ test_that("pipeline handles custom factor groupings", {
 # ==============================================================================
 
 test_that("pipeline works with various meta-analytic methods", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   data("data_digDep")
 
   # Test multiple methods
@@ -173,6 +185,9 @@ test_that("pipeline handles all dependency strategies", {
 # ==============================================================================
 
 test_that("visualization functions work with pipeline results", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   data("data_digDep")
 
   results <- data_digDep %>%
@@ -257,6 +272,9 @@ test_that("E/U/N decision types create correct multiverse structure", {
 # ==============================================================================
 
 test_that("factor setup is preserved through pipeline", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   data("data_digDep")
 
   factor_setup <- data_digDep %>%
@@ -289,6 +307,9 @@ test_that("factor setup is preserved through pipeline", {
 # ==============================================================================
 
 test_that("pipeline handles partial failures gracefully", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   data("data_digDep")
 
   # Create specs that will have some failures

@@ -60,30 +60,31 @@ multiverse analysis by mapping data columns to analytical choices.
 Type N factors create separate multiverses; types E and U vary within multiverses.
 }
 \examples{
-\dontrun{
+# Simulated data with a known true effect, so the example runs anywhere
+dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+
 # Simple factors
 setup <- define_factors(
-  data,
-  Population = "population_type",      # Default: U
-  Measure = "outcome_measure|E"        # Explicit: E
+  dat,
+  Format = "format",              # Default: U
+  Comparator = "comparator|E"     # Explicit: E
 )
 
 # Mixed simple and custom
 setup <- define_factors(
-  data,
-  Population = "population_type|E",
-  Risk_of_Bias = list(
-    "rob_rating",
+  dat,
+  Format = "format|E",
+  Comparator = list(
+    "comparator",
     decision = "U",
     groups = list(
-      low_only = "low",
-      low_moderate = c("low", "moderate"),
-      all_studies = c("low", "moderate", "high")
+      waitlist_only = "wl",
+      waitlist_or_usual_care = c("wl", "cau"),
+      all_controls = c("wl", "cau", "other")
     )
   ),
-  Study_Design = "design_type|N"  # Creates separate multiverses
+  Risk_of_Bias = "rob|N"  # Creates separate multiverses
 )
-}
 
 }
 \seealso{

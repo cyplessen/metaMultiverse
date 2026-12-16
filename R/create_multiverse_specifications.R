@@ -39,28 +39,23 @@
 #' Invalid method-dependency combinations are automatically filtered out.
 #'
 #' @examples
-#' \dontrun{
-#' # Basic usage with defaults
-#' specs <- setup %>%
-#'   create_multiverse_specifications()
+#' # Simulated data with a known true effect, so the example runs anywhere
+#' dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+#' setup <- dat |>
+#'   check_data_multiverse() |>
+#'   define_factors(Comparator = "comparator|N", Format = "format|U")
 #'
 #' # Specific methods only
-#' specs <- setup %>%
-#'   create_multiverse_specifications(
-#'     ma_methods = c("reml", "fe", "pet-peese"),
-#'     dependencies = "aggregate"
-#'   )
+#' specs <- create_multiverse_specifications(
+#'   setup,
+#'   ma_methods = c("reml", "fe", "pet-peese"),
+#'   dependencies = "aggregate"
+#' )
+#' specs$number_specs
 #'
-#' # Pipeline usage
-#' results <- data %>%
-#'   check_data_multiverse() %>%
-#'   define_factors(
-#'     Population = "pop_type|E",
-#'     Quality = "quality|N"
-#'   ) %>%
-#'   create_multiverse_specifications() %>%
-#'   run_multiverse_analysis()
-#' }
+#' # With the defaults every registered method is used. This includes the
+#' # slow Bayesian method, so name the methods when speed matters.
+#' # specs <- create_multiverse_specifications(setup)
 #'
 #' @seealso
 #' \code{\link{define_factors}} for factor setup
@@ -202,22 +197,32 @@ create_multiverse_specifications <- function(factor_setup,
   n_multiverses <- length(unique(specs$multiverse_id))
   n_factors <- length(wf_vars)
 
-  cat("\n[*] Multiverse Specifications Created\n")
-  cat("========================================================\n")
-  cat(sprintf("  %d specifications\n", n_specs))
-  cat(sprintf("  %d multiverse(s)\n", n_multiverses))
-  cat(sprintf("  %d factors included\n", n_factors))
-  cat(sprintf("  %d methods x %d dependencies\n",
-              length(ma_methods), length(dependencies)))
+  # The summary goes through message(), not cat(), so that it can be
+  # silenced with suppressMessages() (cat() output cannot be switched off).
+  summary_lines <- c(
+    "",
+    "[*] Multiverse Specifications Created",
+    "========================================================",
+    sprintf("  %d specifications", n_specs),
+    sprintf("  %d multiverse(s)", n_multiverses),
+    sprintf("  %d factors included", n_factors),
+    sprintf("  %d methods x %d dependencies",
+            length(ma_methods), length(dependencies))
+  )
 
   if (length(type_N) > 0) {
-    cat(sprintf("\n[!] Non-equivalent factors creating separate analyses:\n"))
+    summary_lines <- c(
+      summary_lines,
+      "",
+      "[!] Non-equivalent factors creating separate analyses:"
+    )
     for (f in type_N) {
       idx <- which(factor_setup$factors$wf_internal == f)
       label <- factor_setup$factors$label[idx]
-      cat(sprintf("   - %s\n", label))
+      summary_lines <- c(summary_lines, sprintf("   - %s", label))
     }
   }
+  message(paste(summary_lines, collapse = "\n"))
 
   return(list(
     specifications = specs,

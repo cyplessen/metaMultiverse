@@ -71,6 +71,9 @@ test_that("rerunning on every study once reproduces the original estimates", {
 })
 
 test_that("bootstrap is reproducible by seed and shaped by the grid", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   boot_a <- bootstrap_multiverse(res_boot, n_replicates = 4, seed = 11)
   boot_b <- bootstrap_multiverse(res_boot, n_replicates = 4, seed = 11)
   boot_c <- bootstrap_multiverse(res_boot, n_replicates = 4, seed = 12)
@@ -86,6 +89,9 @@ test_that("bootstrap is reproducible by seed and shaped by the grid", {
 })
 
 test_that("several cores give the same replicates as one", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   skip_on_os("windows")
   one <- bootstrap_multiverse(res_boot, n_replicates = 3, seed = 5)
   two <- bootstrap_multiverse(res_boot, n_replicates = 3, seed = 5,
@@ -160,6 +166,9 @@ test_that("a specification missing in a replicate is recorded, not fatal", {
 })
 
 test_that("any summary can be bootstrapped, including the between share", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   boot <- bootstrap_multiverse(res_boot, n_replicates = 6, seed = 3)
   out <- boot_interval(boot, function(r) {
     c(between_share = partition_divergence(r, measure = "options")$between_share)

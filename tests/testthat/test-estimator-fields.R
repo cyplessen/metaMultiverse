@@ -32,6 +32,9 @@ ef_data_for <- function(key) {
 }
 
 test_that("every registered method returns the full, correctly typed result", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   keys <- setdiff(list_ma_methods(), "bayesmeta")   # bayesmeta: see slow test below
   expect_true(all(c("fe", "reml", "pm", "hk-sj", "pet-peese", "uwls", "waap",
                     "three-level", "rve") %in% keys))
@@ -74,6 +77,9 @@ test_that("fe, reml and pm reproduce metafor for se, tau2, i2 and k", {
 })
 
 test_that("tau2 is a variance and i2 is a percentage, for every method that fills them", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   d <- ef_single()
   ref <- metafor::rma(yi = d$yi, vi = d$vi, method = "REML",
                       control = list(stepadj = 0.5, maxiter = 2000))
@@ -138,6 +144,9 @@ test_that("p-uniform* reports k and a non-negative tau2 when it fits", {
 })
 
 test_that("three-level and rve report study-level k and total between-cluster variance", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   d <- ef_nested()
   ref <- metafor::rma.mv(data = d, yi = yi, V = vi, random = ~ 1 | study/es_id,
                          method = "REML", sparse = TRUE)
@@ -161,6 +170,9 @@ test_that("three-level and rve report study-level k and total between-cluster va
 })
 
 test_that("bayesmeta fills se from the posterior sd and tau2 from the squared median tau", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   skip_if(getOption("metaMultiverse.skip_slow", FALSE))
   skip_if_not("bayesmeta" %in% list_ma_methods())
   d <- ef_single()

@@ -6,6 +6,14 @@
 \usage{
 list_ma_methods()
 }
+\value{
+Character vector with the keys of all registered meta-analytic
+  methods, as accepted by the \code{ma_methods} argument of
+  \code{\link{create_multiverse_specifications}}.
+}
 \description{
 List available estimators
+}
+\examples{
+list_ma_methods()
 }

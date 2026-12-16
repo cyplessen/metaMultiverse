@@ -6,6 +6,9 @@
 # ==============================================================================
 
 test_that("complex custom groupings work end-to-end", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   data("data_digDep")
 
   results <- data_digDep %>%
@@ -82,6 +85,9 @@ test_that("all available methods can be run in pipeline", {
 # ==============================================================================
 
 test_that("dependency modeling methods (3-level, RVE) work with modeled dependency", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   data("data_digDep")
 
   # These methods only work with "modeled" dependency
@@ -224,6 +230,9 @@ test_that("factor groups are preserved and accessible throughout pipeline", {
 # ==============================================================================
 
 test_that("pipeline handles factors with levels that produce zero studies", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   data("data_digDep")
 
   # Some factor levels might result in 0 studies after filtering
@@ -255,6 +264,9 @@ test_that("pipeline handles factors with levels that produce zero studies", {
 # ==============================================================================
 
 test_that("publication bias correction methods work in pipeline", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   data("data_digDep")
 
   bias_methods <- c("pet-peese", "pet-peese-corrected", "p-uniform", "uwls", "waap")
@@ -286,6 +298,9 @@ test_that("publication bias correction methods work in pipeline", {
 # ==============================================================================
 
 test_that("results can be filtered and analyzed post-hoc", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   data("data_digDep")
 
   results <- data_digDep %>%
@@ -357,6 +372,9 @@ test_that("similar specifications produce consistent results", {
 # ==============================================================================
 
 test_that("E and U factors work correctly together in complex design", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   data("data_digDep")
 
   results <- data_digDep %>%
@@ -431,6 +449,9 @@ test_that("custom factors with N-type decision create separate multiverses", {
 # ==============================================================================
 
 test_that("plotting functions handle complex multiverse results", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   data("data_digDep")
 
   results <- data_digDep %>%

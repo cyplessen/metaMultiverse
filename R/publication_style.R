@@ -69,7 +69,7 @@ theme_multiverse <- function(base_size = 11) {
 #' \url{https://jfly.uni-koeln.de/color/}
 #' @examples
 #' metaMultiverse:::fork_option_colours(3)
-#' @keywords internal
+#' @noRd
 fork_option_colours <- function(n) {
   # blue and vermillion first: the pair with the strongest contrast, so the
   # most common case (two options) is also the clearest
@@ -149,7 +149,7 @@ default_display_labels <- function() {
 #' @return Character vector of the same length.
 #' @examples
 #' metaMultiverse:::humanize_key(c("all_controls", "ma_method", "cau"))
-#' @keywords internal
+#' @noRd
 humanize_key <- function(x) {
   x <- as.character(x)
   is_abbreviation <- !is.na(x) & nchar(x) <= 3 & !grepl("[_ ]", x)
@@ -180,7 +180,7 @@ humanize_key <- function(x) {
 #'   c("comparator=wl", "comparator=all_controls"),
 #'   cell_labels = c(wl = "Waitlist")
 #' )
-#' @keywords internal
+#' @noRd
 label_cells <- function(cell_ids, cell_labels = NULL) {
   check_named_labels(cell_labels, "cell_labels")
   vapply(cell_ids, function(cell_id) {
@@ -212,7 +212,7 @@ cell_option_keys <- function(cell_id) {
 #' @examples
 #' metaMultiverse:::label_options(c("reml", "wl", "all_controls"),
 #'                                c(wl = "Waitlist"))
-#' @keywords internal
+#' @noRd
 label_options <- function(option_keys, option_labels = NULL) {
   option_keys <- as.character(option_keys)
   out <- humanize_key(option_keys)

@@ -224,7 +224,7 @@ table_attribution <- function(result, cells = NULL,
 #' @return Character vector.
 #' @examples
 #' metaMultiverse:::format_number(c(0.456, -0.001, NA), digits = 2)
-#' @keywords internal
+#' @noRd
 format_number <- function(x, digits = 2) {
   # adding 0 turns the negative zero that round() can return into plain zero
   rounded <- round(x, digits) + 0

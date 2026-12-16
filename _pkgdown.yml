@@ -6,14 +6,17 @@ url: https://cyplessen.github.io/metaMultiverse/
 template:
   bootstrap: 5
 
-# The vignettes, in the order a new user should read them.
+# The vignettes, in the order a new user should read them. The long
+# theory tutorial lives in vignettes/articles/: it is built for this site
+# only and is not part of the package, because it takes about two minutes
+# to run and CRAN limits the time a package may take to check.
 articles:
 - title: Tutorials
   navbar: ~
   contents:
   - getting-started
   - eunx-workflow
-  - multiverse-theory-practice-IMPROVED
+  - articles/multiverse-theory-practice
 
 # The reference index follows the order of a typical analysis: declare the
 # decisions, run the grid, summarise, attribute, plot, report.

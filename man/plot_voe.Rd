@@ -115,25 +115,28 @@ the classic pipeline and are ignored.
 }
 
 \examples{
-\dontrun{
-# Basic usage
-multiverse \%>\% plot_voe()
+# Simulated data with a known true effect, so the example runs anywhere
+dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+multiverse <- dat |>
+  check_data_multiverse() |>
+  define_factors(Comparator = "comparator|N", Format = "format|U") |>
+  create_multiverse_specifications(ma_methods = c("reml", "fe"),
+                                   dependencies = "aggregate") |>
+  run_multiverse_analysis(progress = FALSE)
+
+# Static plot
+plot_voe(multiverse, interactive = FALSE)
 
 # Customize significance threshold and quantiles
-multiverse \%>\%
-  plot_voe(hline_value = 0.01,
-          vertical_lines = c(0.25, 0.75))
+plot_voe(multiverse, interactive = FALSE,
+         hline_value = 0.01, vertical_lines = c(0.25, 0.75))
 
-# Static plot with custom limits
-multiverse \%>\%
-  plot_voe(interactive = FALSE,
-          x_limits = c(-0.5, 1.5),
-          cutoff = 10)
+# Custom limits of the effect-size axis
+plot_voe(multiverse, interactive = FALSE, x_limits = c(-0.5, 1.5))
 
-# Stacked pre/post results, with the factor levels in the tooltip
-# (d holds arm-level pre/post data, see ?run_pre_post_multiverse)
-mv <- run_pre_post_multiverse(d, which_factors = list(rater = "rater|E"))
-plot_voe(mv, cutoff = 3, factors = mv$factors)
+# Interactive plot (the default) with tooltips
+if (interactive()) {
+  plot_voe(multiverse)
 }
 
 }

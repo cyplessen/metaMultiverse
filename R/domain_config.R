@@ -57,6 +57,26 @@
 #'   reflection notes, carried into reports.
 #'
 #' @return An object of class \code{"mv_domain_config"}.
+#' @examples
+#' cfg <- domain_config(
+#'   domain = "example",
+#'   forks = list(
+#'     fork("comparator", type = "data", decision = "changes_question",
+#'          family = "clinical", column = "comparator",
+#'          levels = list(wl = "wl", cau = "cau"),
+#'          justification = "Control condition changes the question"),
+#'     fork("ma_method", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("reml", "pm"),
+#'          justification = "Both estimators are defensible"),
+#'     fork("dependency", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("aggregate", "select_max"),
+#'          justification = "Both ways to handle dependent effects are defensible")
+#'   ),
+#'   estimand = list(population = "simulated adults",
+#'                   intervention = "simulated treatment",
+#'                   outcome = "symptoms", timepoint = "post-treatment")
+#' )
+#' cfg
 #' @export
 domain_config <- function(domain,
                           forks,
@@ -280,6 +300,27 @@ apply_eligibility <- function(config, data) {
 #'   n_studies, viable, status), \code{fork_status} (per-fork summary),
 #'   \code{levels} (materialized levels per fork), \code{problems}
 #'   (character vector), and \code{data} (the filtered data).
+#' @examples
+#' dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+#' cfg <- domain_config(
+#'   domain = "example",
+#'   forks = list(
+#'     fork("comparator", type = "data", decision = "changes_question",
+#'          family = "clinical", column = "comparator",
+#'          levels = list(wl = "wl", cau = "cau"),
+#'          justification = "Control condition changes the question"),
+#'     fork("ma_method", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("reml", "pm"),
+#'          justification = "Both estimators are defensible"),
+#'     fork("dependency", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("aggregate", "select_max"),
+#'          justification = "Both ways to handle dependent effects are defensible")
+#'   ),
+#'   estimand = list(population = "simulated adults",
+#'                   intervention = "simulated treatment",
+#'                   outcome = "symptoms", timepoint = "post-treatment")
+#' )
+#' validate_domain_config(cfg, dat)
 #' @export
 validate_domain_config <- function(config, data, strict = TRUE) {
   stopifnot(inherits(config, "mv_domain_config"), is.data.frame(data))

@@ -71,25 +71,27 @@ Failed specifications don't stop execution. Access warnings via
 \code{result$multiverse_warnings} for debugging.
 }
 \examples{
-\dontrun{
+# Simulated data with a known true effect, so the example runs anywhere
+dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+
 # Complete pipeline
-results <- data \%>\%
-  check_data_multiverse() \%>\%
+results <- dat |>
+  check_data_multiverse() |>
   define_factors(
-    Population = "pop_type",
-    Quality = list("quality",
-                  decision = "U",
-                  groups = list(
-                    high = c("A", "B"),
-                    all = c("A", "B", "C")
-                  ))
-  ) \%>\%
-  create_multiverse_specifications() \%>\%
-  run_multiverse_analysis(verbose = TRUE)
+    Format = "format",
+    Comparator = list("comparator",
+                      decision = "U",
+                      groups = list(
+                        inactive = c("wl", "cau"),
+                        all = c("wl", "cau", "other")
+                      ))
+  ) |>
+  create_multiverse_specifications(ma_methods = c("reml", "fe"),
+                                   dependencies = "aggregate") |>
+  run_multiverse_analysis(verbose = TRUE, progress = FALSE)
 
 # Check warnings
 results$multiverse_warnings
-}
 
 }
 \seealso{

@@ -87,10 +87,29 @@ want; the warning then tells you that the shares of those two forks rest
 on very few specifications.
 }
 \examples{
-\dontrun{
+dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+cfg <- domain_config(
+  domain = "example",
+  forks = list(
+    fork("comparator", type = "data", decision = "changes_question",
+         family = "clinical", column = "comparator",
+         levels = list(wl = "wl", cau = "cau"),
+         justification = "Control condition changes the question"),
+    fork("ma_method", type = "analysis", decision = "uncertain",
+         family = "analytic", levels = c("reml", "pm"),
+         justification = "Both estimators are defensible"),
+    fork("dependency", type = "analysis", decision = "uncertain",
+         family = "analytic", levels = c("aggregate", "select_max"),
+         justification = "Both ways to handle dependent effects are defensible")
+  ),
+  estimand = list(population = "simulated adults",
+                  intervention = "simulated treatment",
+                  outcome = "symptoms", timepoint = "post-treatment")
+)
+result <- run_multiverse_grid(build_specification_grid(cfg, dat),
+                              progress = FALSE)
 attribute_variance(result, cell = "comparator=cau",
                    combine = list(pooling = c("ma_method", "dependency")))
-}
 }
 \references{
 Song, E., Nelson, B. L., & Staum, J. (2016). Shapley effects for global

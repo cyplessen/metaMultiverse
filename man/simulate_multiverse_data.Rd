@@ -43,3 +43,7 @@ Generates a study-level dataset with a known true effect, optional
 between-study heterogeneity, clustered effect sizes, and categorical
 study features usable as fork columns (comparator, format, risk of bias).
 }
+\examples{
+dat <- simulate_multiverse_data(n_studies = 10, seed = 1)
+head(dat)
+}

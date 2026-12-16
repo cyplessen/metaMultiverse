@@ -2,6 +2,9 @@
 # Specification grid: column types
 
 test_that("specification grid and results use character, not factor, columns", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   data("data_digDep")
 
   spec_out <- suppressWarnings(check_data_multiverse(data_digDep)) %>%

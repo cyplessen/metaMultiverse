@@ -130,3 +130,16 @@ nonequivalence) come from Del Giudice & Gangestad (2021); the rulings
 adapt their prescriptions to a divergence target quantity. See
 \code{\link{decision_crosswalk}} and the vignette.
 }
+\examples{
+# A data fork: which control conditions are compared. It changes the
+# question, so each level becomes its own estimand cell.
+fork("comparator", type = "data", decision = "changes_question",
+     family = "clinical", column = "comparator",
+     levels = list(wl = "wl", cau = "cau"),
+     justification = "Control condition changes the question")
+
+# An analysis fork: two estimators that are both defensible.
+fork("ma_method", type = "analysis", decision = "uncertain",
+     family = "analytic", levels = c("reml", "pm"),
+     justification = "Both estimators are defensible")
+}

@@ -45,10 +45,30 @@
 #'   the grid could not be built at all), \code{n_studies}, \code{seed},
 #'   and \code{result} (the original result).
 #' @examples
-#' \dontrun{
-#' boot <- bootstrap_multiverse(result, n_replicates = 500, seed = 1)
+#' dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+#' cfg <- domain_config(
+#'   domain = "example",
+#'   forks = list(
+#'     fork("comparator", type = "data", decision = "changes_question",
+#'          family = "clinical", column = "comparator",
+#'          levels = list(wl = "wl", cau = "cau"),
+#'          justification = "Control condition changes the question"),
+#'     fork("ma_method", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("reml", "pm"),
+#'          justification = "Both estimators are defensible"),
+#'     fork("dependency", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("aggregate", "select_max"),
+#'          justification = "Both ways to handle dependent effects are defensible")
+#'   ),
+#'   estimand = list(population = "simulated adults",
+#'                   intervention = "simulated treatment",
+#'                   outcome = "symptoms", timepoint = "post-treatment")
+#' )
+#' result <- run_multiverse_grid(build_specification_grid(cfg, dat),
+#'                               progress = FALSE)
+#' # 5 replicates keep the example fast; use 500 or more in practice
+#' boot <- bootstrap_multiverse(result, n_replicates = 5, seed = 1)
 #' boot_specification_sd(boot, cell = "comparator=cau")
-#' }
 #' @export
 bootstrap_multiverse <- function(result,
                                  n_replicates = 500,
@@ -213,11 +233,32 @@ replicate_result <- function(boot, i) {
 #'   estimate, boot_mean, bias, corrected, ci_low, ci_high, n_valid (number
 #'   of replicates in which the statistic could be computed).
 #' @examples
-#' \dontrun{
+#' dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+#' cfg <- domain_config(
+#'   domain = "example",
+#'   forks = list(
+#'     fork("comparator", type = "data", decision = "changes_question",
+#'          family = "clinical", column = "comparator",
+#'          levels = list(wl = "wl", cau = "cau"),
+#'          justification = "Control condition changes the question"),
+#'     fork("ma_method", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("reml", "pm"),
+#'          justification = "Both estimators are defensible"),
+#'     fork("dependency", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("aggregate", "select_max"),
+#'          justification = "Both ways to handle dependent effects are defensible")
+#'   ),
+#'   estimand = list(population = "simulated adults",
+#'                   intervention = "simulated treatment",
+#'                   outcome = "symptoms", timepoint = "post-treatment")
+#' )
+#' result <- run_multiverse_grid(build_specification_grid(cfg, dat),
+#'                               progress = FALSE)
+#' # 5 replicates keep the example fast; use 500 or more in practice
+#' boot <- bootstrap_multiverse(result, n_replicates = 5, seed = 1)
 #' boot_interval(boot, function(r) {
 #'   c(between_share = partition_divergence(r)$between_share)
 #' })
-#' }
 #' @export
 boot_interval <- function(boot, statistic, level = 0.95,
                           type = c("basic", "percentile")) {
@@ -290,9 +331,30 @@ boot_interval <- function(boot, statistic, level = 0.95,
 #'   ci_high, noise_share (share of the observed variance attributed to
 #'   sampling noise, capped at 1), n_valid.
 #' @examples
-#' \dontrun{
+#' dat <- simulate_multiverse_data(n_studies = 30, seed = 1)
+#' cfg <- domain_config(
+#'   domain = "example",
+#'   forks = list(
+#'     fork("comparator", type = "data", decision = "changes_question",
+#'          family = "clinical", column = "comparator",
+#'          levels = list(wl = "wl", cau = "cau"),
+#'          justification = "Control condition changes the question"),
+#'     fork("ma_method", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("reml", "pm"),
+#'          justification = "Both estimators are defensible"),
+#'     fork("dependency", type = "analysis", decision = "uncertain",
+#'          family = "analytic", levels = c("aggregate", "select_max"),
+#'          justification = "Both ways to handle dependent effects are defensible")
+#'   ),
+#'   estimand = list(population = "simulated adults",
+#'                   intervention = "simulated treatment",
+#'                   outcome = "symptoms", timepoint = "post-treatment")
+#' )
+#' result <- run_multiverse_grid(build_specification_grid(cfg, dat),
+#'                               progress = FALSE)
+#' # 5 replicates keep the example fast; use 500 or more in practice
+#' boot <- bootstrap_multiverse(result, n_replicates = 5, seed = 1)
 #' boot_specification_sd(boot, cell = "comparator=cau")
-#' }
 #' @export
 boot_specification_sd <- function(boot, cell = NULL,
                                   measure = c("declared", "options", "paths"),

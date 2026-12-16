@@ -36,7 +36,10 @@
 #'   \item other ctr: other control condition
 #' }
 #'
-#' @source Depression digital intervention studies compiled for multiverse meta-analysis.
+#' @source Effect sizes extracted from published randomized trials of digital
+#'   interventions for depression, compiled by the package author for the
+#'   multiverse meta-analysis reported in Plessen et al. (2024),
+#'   \doi{10.1016/j.jad.2024.10.018}.
 #'
 #' @examples
 #' data(data_digDep)

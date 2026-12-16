@@ -57,6 +57,9 @@ core_fields <- c("b", "ci.lb", "ci.ub", "pval")
 # =============================================================================
 
 test_that("all estimators return universe_result objects with core fields", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   test_data <- create_estimator_test_data()
 
   for (fn_name in names(est_funs)) {
@@ -160,6 +163,9 @@ test_that("estimators handle single observation", {
 })
 
 test_that("estimators handle identical values", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   identical_data <- data.frame(
     study = paste0("Study_", 1:5),
     es_id = 1:5,
@@ -178,6 +184,9 @@ test_that("estimators handle identical values", {
 })
 
 test_that("estimators handle extreme values", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   extreme_data <- data.frame(
     study = paste0("Study_", 1:6),
     es_id = 1:6,
@@ -250,6 +259,9 @@ test_that("estimators handle extreme values", {
 # =============================================================================
 
 test_that("dependency modeling methods work with multiple studies", {
+  # Slow (several seconds or more): runs on GitHub, skipped on CRAN,
+  # where the whole check has to finish within minutes.
+  skip_on_cran()
   # Create data with multiple effect sizes per study
   dependency_data <- data.frame(
     study = c("Study_A", "Study_A", "Study_B", "Study_B", "Study_C"),
