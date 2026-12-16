@@ -35,14 +35,29 @@ at <https://cyplessen.github.io/metaMultiverse/>.
 
 ## Installation
 
+Install the current version from
+[R-universe](https://cyplessen.r-universe.dev/metaMultiverse). This
+needs no extra package, and on Windows and macOS it installs a
+ready-built binary:
+
+``` r
+
+install.packages(
+  "metaMultiverse",
+  repos = c("https://cyplessen.r-universe.dev", "https://cloud.r-project.org")
+)
+```
+
+Or install from GitHub:
+
 ``` r
 
 # install.packages("remotes")
 remotes::install_github("cyplessen/metaMultiverse")
 ```
 
-For a paper, install a fixed release, so that the analysis can be
-repeated with exactly the same code:
+For a paper, install a fixed release from GitHub, so that the analysis
+can be repeated with exactly the same code:
 
 ``` r
 

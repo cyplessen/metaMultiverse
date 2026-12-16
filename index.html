@@ -89,11 +89,18 @@
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
+<p>Install the current version from <a href="https://cyplessen.r-universe.dev/metaMultiverse" class="external-link">R-universe</a>. This needs no extra package, and on Windows and macOS it installs a ready-built binary:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span></span>
+<span>  <span class="st">"metaMultiverse"</span>,</span>
+<span>  repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"https://cyplessen.r-universe.dev"</span>, <span class="st">"https://cloud.r-project.org"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>Or install from GitHub:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"cyplessen/metaMultiverse"</span><span class="op">)</span></span></code></pre></div>
-<p>For a paper, install a fixed release, so that the analysis can be repeated with exactly the same code:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<p>For a paper, install a fixed release from GitHub, so that the analysis can be repeated with exactly the same code:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"cyplessen/metaMultiverse@v0.4.4"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -146,7 +153,7 @@
 <h2 id="quick-start-fork-pipeline">Quick start: fork pipeline<a class="anchor" aria-label="anchor" href="#quick-start-fork-pipeline"></a>
 </h2>
 <p>The example uses simulated data, so it runs as it stands.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://cyplessen.github.io/metaMultiverse/">metaMultiverse</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/simulate_multiverse_data.html">simulate_multiverse_data</a></span><span class="op">(</span>n_studies <span class="op">=</span> <span class="fl">40</span>, es_per_study <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">7</span><span class="op">)</span></span>
@@ -197,7 +204,7 @@
 <div class="section level3">
 <h3 id="where-does-the-spread-come-from">Where does the spread come from?<a class="anchor" aria-label="anchor" href="#where-does-the-spread-come-from"></a>
 </h3>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Share of the spread within one cell that each fork accounts for</span></span>
 <span><span class="fu"><a href="reference/attribute_variance.html">attribute_variance</a></span><span class="op">(</span><span class="va">result</span>, cell <span class="op">=</span> <span class="st">"comparator=cau"</span><span class="op">)</span></span>
 <span></span>
@@ -213,7 +220,7 @@
 <h3 id="how-much-of-the-spread-is-sampling-noise">How much of the spread is sampling noise?<a class="anchor" aria-label="anchor" href="#how-much-of-the-spread-is-sampling-noise"></a>
 </h3>
 <p>Estimates from different specifications differ partly because each one is estimated with error. The bootstrap draws studies with replacement, reruns the whole grid and reports the spread that remains after this noise is removed.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">boot</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/bootstrap_multiverse.html">bootstrap_multiverse</a></span><span class="op">(</span><span class="va">result</span>, n_replicates <span class="op">=</span> <span class="fl">500</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/boot_specification_sd.html">boot_specification_sd</a></span><span class="op">(</span><span class="va">boot</span>, cell <span class="op">=</span> <span class="st">"comparator=cau"</span><span class="op">)</span></span></code></pre></div>
 <p>Use <code>cores</code> to run replicates in parallel. <code><a href="reference/boot_interval.html">boot_interval()</a></code> gives an interval for any other summary of a result.</p>
@@ -238,7 +245,7 @@
 <div class="section level2">
 <h2 id="quick-start-classic-pipeline">Quick start: classic pipeline<a class="anchor" aria-label="anchor" href="#quick-start-classic-pipeline"></a>
 </h2>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://cyplessen.github.io/metaMultiverse/">metaMultiverse</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
 <span></span>
@@ -293,7 +300,7 @@
 </tbody>
 </table>
 <p>Factor levels can be grouped:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">results</span> <span class="op">&lt;-</span> <span class="va">data_digDep</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="reference/check_data_multiverse.html">check_data_multiverse</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="reference/define_factors.html">define_factors</a></span><span class="op">(</span></span>
@@ -389,7 +396,7 @@
 <h2 id="prepost-change-score-data">Pre/post (change-score) data<a class="anchor" aria-label="anchor" href="#prepost-change-score-data"></a>
 </h2>
 <p>When trials report arm-level pre/post means and SDs rather than a finished effect size, the effect-size metric is itself an analytical decision. <code><a href="reference/run_pre_post_multiverse.html">run_pre_post_multiverse()</a></code> runs the classic pipeline once per metric and stacks the results:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  study <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Study"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">8</span><span class="op">)</span>,</span>
 <span>  n_1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">30</span>, <span class="fl">40</span>, <span class="fl">25</span>, <span class="fl">50</span>, <span class="fl">20</span>, <span class="fl">35</span>, <span class="fl">45</span>, <span class="fl">28</span><span class="op">)</span>, n_2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">32</span>, <span class="fl">38</span>, <span class="fl">27</span>, <span class="fl">48</span>, <span class="fl">22</span>, <span class="fl">33</span>, <span class="fl">44</span>, <span class="fl">30</span><span class="op">)</span>,</span>
@@ -425,13 +432,13 @@
 <h2 id="shiny-app">Shiny app<a class="anchor" aria-label="anchor" href="#shiny-app"></a>
 </h2>
 <p>A point-and-click interface for the classic pipeline, with data upload, factor groupings, interactive plots and a results table:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">shiny</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/runApp.html" class="external-link">runApp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"shiny"</span>, package <span class="op">=</span> <span class="st">"metaMultiverse"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a>
 </h2>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Introduction to the classic pipeline</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"getting-started"</span>, package <span class="op">=</span> <span class="st">"metaMultiverse"</span><span class="op">)</span></span>
 <span></span>
@@ -447,14 +454,14 @@
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
 <p>Please cite the package with the version you used. <code>citation("metaMultiverse")</code> prints the entry for the installed version.</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode bibtex"><code class="sourceCode bibtex"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="va">@Manual</span>{<span class="ot">plessen_metamultiverse</span>,</span>
-<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>  <span class="dt">title</span>  = {{metaMultiverse}: Principled Multiverse Meta-Analysis in {R}},</span>
-<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>  <span class="dt">author</span> = {Constantin Yves Plessen},</span>
-<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>  <span class="dt">year</span>   = {2026},</span>
-<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>  <span class="dt">note</span>   = {R package version 0.4.4},</span>
-<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>  <span class="dt">url</span>    = {https://github.com/cyplessen/metaMultiverse},</span>
-<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a>  <span class="dt">doi</span>    = {10.5281/zenodo.22705834}</span>
-<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a>}</span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode bibtex"><code class="sourceCode bibtex"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="va">@Manual</span>{<span class="ot">plessen_metamultiverse</span>,</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>  <span class="dt">title</span>  = {{metaMultiverse}: Principled Multiverse Meta-Analysis in {R}},</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="dt">author</span> = {Constantin Yves Plessen},</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  <span class="dt">year</span>   = {2026},</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>  <span class="dt">note</span>   = {R package version 0.4.4},</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>  <span class="dt">url</span>    = {https://github.com/cyplessen/metaMultiverse},</span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>  <span class="dt">doi</span>    = {10.5281/zenodo.22705834}</span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a>}</span></code></pre></div>
 <p>Related work:</p>
 <blockquote>
 <p>Plessen, C. Y., Panagiotopoulou, O. M., Tong, L., Ciharova, M., &amp; Cuijpers, P. (2024). Digital mental health interventions for the treatment of depression: A multiverse meta-analysis. <em>Journal of Affective Disorders, 369</em>, 1031-1044. <a href="https://doi.org/10.1016/j.jad.2024.10.018" class="external-link">doi:10.1016/j.jad.2024.10.018</a></p>
@@ -478,7 +485,7 @@
 </h2>
 <p>Contributions are welcome. See the <a href="CONTRIBUTING.html">contributing guide</a> for how to report problems, set up a development environment and propose changes, and the <a href="CODE_OF_CONDUCT.html">code of conduct</a>.</p>
 <p>The package is maintained by Constantin Yves Plessen (University of Graz). Questions, bug reports and feature requests go to the <a href="https://github.com/cyplessen/metaMultiverse/issues" class="external-link">issue tracker</a>. Open issues are reviewed at least once per quarter; bug reports are handled sooner where possible. Design decisions are made by the maintainer and discussed in the open in issues and pull requests. Releases follow semantic versioning and are listed in the <a href="NEWS.html">changelog</a>.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_dev_deps</span><span class="op">(</span><span class="op">)</span>   <span class="co"># development dependencies</span></span>
 <span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">test</span><span class="op">(</span><span class="op">)</span>               <span class="co"># run the tests</span></span>
 <span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">document</span><span class="op">(</span><span class="op">)</span>           <span class="co"># rebuild the documentation</span></span>
@@ -537,6 +544,7 @@
 <div class="dev-status">
 <h2 data-toc-skip>Dev status</h2>
 <ul class="list-unstyled">
+<li><a href="https://cyplessen.r-universe.dev/metaMultiverse" class="external-link"><img src="https://cyplessen.r-universe.dev/badges/metaMultiverse" alt="r-universe"></a></li>
 <li><a href="https://github.com/cyplessen/metaMultiverse/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/cyplessen/metaMultiverse/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
 <li><a href="https://doi.org/10.5281/zenodo.22705834" class="external-link"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.22705834.svg" alt="DOI"></a></li>
 </ul>
